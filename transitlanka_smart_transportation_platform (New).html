@@ -1,0 +1,3186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TransitLanka — AI-Powered Unified CTB & Private Bus Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF & AutoTable for Official Timetable PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              900: '#0B2536',
+              800: '#0F354D',
+              700: '#134E6F',
+              600: '#0D9488',
+              500: '#14B8A6',
+            },
+            ctb: {
+              DEFAULT: '#B91C1C',
+              light: '#FEE2E2',
+              dark: '#7F1D1D',
+            },
+            priv: {
+              DEFAULT: '#1D4ED8',
+              light: '#DBEAFE',
+              dark: '#1E3A8A',
+            },
+            saffron: {
+              DEFAULT: '#D97706',
+              light: '#FEF3C7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F7F9;
+      color: #0F172A;
+    }
+    .glass-header {
+      background: rgba(11, 37, 54, 0.96);
+      backdrop-filter: blur(10px);
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #0B2536 0%, #134E6F 55%, #0D9488 100%);
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.6; }
+    }
+    .live-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    /* Custom scrollbar for chat and tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E2E8F0;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 0. DEDICATED ROLE SELECTION LANDING SCREEN (SHOWN ON STARTUP)         -->
+  <!-- ===================================================================== -->
+  <div id="role-landing-screen" class="min-h-screen hero-gradient text-white flex flex-col justify-between p-4 sm:p-8">
+    <!-- Top Brand Header -->
+    <div class="max-w-6xl mx-auto w-full flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-amber-500 flex items-center justify-center shadow-lg">
+          <i data-lucide="bus" class="w-6 h-6 text-slate-950"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-2xl font-extrabold tracking-tight">Transit<span class="text-teal-400">Lanka</span></span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">AI UNIFIED GRID</span>
+          </div>
+          <p class="text-xs text-slate-300">Sri Lanka's Smart CTB & Private Bus Synchronization Platform</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 text-xs font-semibold bg-white/10 px-3.5 py-2 rounded-full border border-white/15">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+        <span>Island-Wide Live Network</span>
+      </div>
+    </div>
+
+    <!-- Center Role Selection Cards -->
+    <div class="max-w-5xl mx-auto w-full my-auto py-8">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-teal-200 text-xs font-bold uppercase tracking-wider mb-3 border border-white/15">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span>Welcome to TransitLanka</span>
+        </span>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          Select Your Portal Role
+        </h1>
+        <p class="text-slate-200 text-sm sm:text-base mt-3">
+          Choose how you want to interact with Sri Lanka's unified CTB & Private bus network today. You can switch roles anytime from the top bar.
+        </p>
+      </div>
+
+      <!-- Primary Role Cards: Passenger vs Driver/Conductor -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: Passenger -->
+        <button type="button" onclick="enterWorkspace('passenger')" class="group text-left bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-transparent hover:border-teal-400 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center group-hover:bg-teal-600 group-hover:text-white transition">
+                <i data-lucide="compass" class="w-8 h-8"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-teal-50 text-teal-800 border border-teal-200">
+                COMMUTER PORTAL
+              </span>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 group-hover:text-teal-700 transition">Passenger</h2>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+              Search unified CTB & Private bus routes across Sri Lanka, view live crowd density badges (Low, Medium, High), plan journeys, and ask the AI Travel Assistant.
+            </p>
+            <div class="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-slate-700">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100">Unified Timetable</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100">Live Crowd Check</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100">AI Route Assistant</span>
+            </div>
+          </div>
+          <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-teal-700 font-extrabold text-sm">
+            <span>Enter as Passenger</span>
+            <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+          </div>
+        </button>
+
+        <!-- Card 2: Driver / Conductor -->
+        <button type="button" onclick="enterWorkspace('crew')" class="group text-left bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-transparent hover:border-amber-400 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-slate-950 transition">
+                <i data-lucide="users" class="w-8 h-8"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-50 text-amber-800 border border-amber-200">
+                ONBOARD CREW
+              </span>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900 group-hover:text-amber-700 transition">Driver / Conductor</h2>
+            <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+              Register as a licensed Driver or Conductor, view your assigned bus duty schedules, and broadcast live passenger crowd status (Green, Orange, Red) in one tap.
+            </p>
+            <div class="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-slate-700">
+              <span class="px-2.5 py-1 rounded-lg bg-green-50 text-green-800 border border-green-200">Live Crowd Broadcast</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100">Crew Registration</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100">Duty Roster</span>
+            </div>
+          </div>
+          <div class="mt-7 pt-4 border-t border-slate-100 flex items-center justify-between text-amber-700 font-extrabold text-sm">
+            <span>Enter Driver / Conductor Portal</span>
+            <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- Admin / AI Timetable Command Access Strip -->
+      <div class="mt-6 bg-slate-950/60 backdrop-blur-md border border-amber-400/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 text-center sm:text-left">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0 mx-auto sm:mx-0">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center justify-center sm:justify-start gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-white">Authorized Admin & Control Center</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30">RESTRICTED ACCESS</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">Login required for NTC / SLTB administrators to manage fleet registration, AI fair timetables, and seasonal surge deployment.</p>
+          </div>
+        </div>
+        <button type="button" onclick="openAdminLoginModal()" class="shrink-0 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span>Admin Login</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Landing Footer -->
+    <div class="max-w-6xl mx-auto w-full text-center text-xs text-slate-300/80">
+      Unified Public & Private Bus Mobility Platform • Colombo • Kandy • Galle • Island-Wide
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SECURE ADMIN LOGIN MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white p-6 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">NTC / SLTB Restricted Portal</span>
+            <h3 class="text-lg font-extrabold">Admin Control Center Login</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminLoginModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAdminLoginSubmit(event)" class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Passengers, Drivers, and Conductors are restricted from accessing fleet registration and AI timetable scheduling. Enter authorized Admin credentials below.
+        </p>
+
+        <div id="admin-login-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span>Invalid Operator ID or Passcode. Access denied.</span>
+        </div>
+
+        <div>
+          <label for="admin-login-id" class="block text-xs font-bold uppercase text-slate-600 mb-1">Admin Operator ID / Email *</label>
+          <div class="relative">
+            <i data-lucide="user-check" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="text" id="admin-login-id" placeholder="admin@transitlanka.lk" required class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="admin-login-pass" class="block text-xs font-bold uppercase text-slate-600 mb-1">Security Passcode *</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="password" id="admin-login-pass" placeholder="••••••••" required class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <!-- Demo Credentials Helper Box -->
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="text-[11px] text-amber-900">
+            <span class="font-bold block">Demo Authorized Credentials:</span>
+            <span>ID: <code class="font-mono font-bold">admin@transitlanka.lk</code> • Pass: <code class="font-mono font-bold">admin123</code></span>
+          </div>
+          <button type="button" onclick="fillDemoAdminCredentials()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 text-[11px] font-extrabold transition">
+            Quick Fill
+          </button>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center gap-2 transition">
+            <i data-lucide="unlock" class="w-4 h-4"></i>
+            <span>Verify & Enter Admin</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION SHELL (HIDDEN UNTIL ROLE IS SELECTED)                -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="glass-header text-white sticky top-0 z-40 shadow-lg border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 cursor-pointer" onclick="showRoleLanding()">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-amber-500 flex items-center justify-center shadow-md">
+            <i data-lucide="bus" class="w-6 h-6 text-slate-950"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xl font-extrabold tracking-tight">Transit<span class="text-teal-400">Lanka</span></span>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">AI UNIFIED</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-none">CTB & Private Smart Grid • Sri Lanka</p>
+          </div>
+        </div>
+
+        <!-- Role-Isolated Workspace Tabs (Admin tab hidden for Passenger & Crew) -->
+        <nav class="flex items-center bg-slate-900/80 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full" aria-label="Portal Role Switcher">
+          <button onclick="switchRole('passenger')" id="nav-passenger" class="role-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            <span>Passenger Portal</span>
+          </button>
+          <button onclick="switchRole('crew')" id="nav-crew" class="role-tab flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>Driver / Conductor</span>
+          </button>
+          <button onclick="switchRole('admin')" id="nav-admin" class="role-tab hidden flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i>
+            <span>Admin Control Center</span>
+          </button>
+        </nav>
+
+        <!-- Session Badge & Switch Role / Lock Button -->
+        <div class="flex items-center gap-2">
+          <span id="header-admin-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Authenticated Admin Session</span>
+          </span>
+          <span id="header-season-badge" class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/30">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            <span id="header-season-text">Regular Season</span>
+          </span>
+          <button onclick="handleLockOrSwitchRole()" id="btn-header-lock" title="Lock Session & Return to Role Selection" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition text-xs font-bold flex items-center gap-1.5 border border-white/15">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span id="header-lock-text">Switch Role</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1">
+
+    <!-- =================================================================== -->
+    <!-- 1. PASSENGER PORTAL VIEW                                            -->
+    <!-- =================================================================== -->
+    <section id="view-passenger" class="portal-view">
+      <!-- Hero Journey Planner -->
+      <div class="hero-gradient text-white py-10 sm:py-14 px-4 sm:px-6 lg:px-8 shadow-inner">
+        <div class="max-w-7xl mx-auto">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-8">
+            <div class="max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-teal-200 text-xs font-semibold mb-3 border border-white/15">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+                <span>Live Unified CTB & Private Bus Network</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Smarter Bus Journeys Across Sri Lanka
+              </h1>
+              <p class="text-slate-200 text-sm sm:text-base mt-2">
+                Compare fair, AI-synchronized CTB and Private bus schedules, check live crowd density before boarding, and plan multi-route connections effortlessly.
+              </p>
+            </div>
+
+            <!-- Active Season Banner Card -->
+            <div id="passenger-season-banner" class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 max-w-sm">
+              <div class="flex items-start gap-3">
+                <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-300">
+                  <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-wider text-amber-300 font-bold">Timetable Mode</p>
+                  <p id="passenger-season-title" class="text-sm font-bold text-white mt-0.5">Regular Daily Schedule</p>
+                  <p id="passenger-season-desc" class="text-xs text-slate-200 mt-1">Equal alternating CTB & Private headway across all island routes.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Box -->
+          <div class="bg-white rounded-2xl shadow-xl p-4 sm:p-6 text-slate-900">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+              <!-- Origin -->
+              <div class="lg:col-span-3">
+                <label for="search-origin" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Starting Location</label>
+                <div class="relative">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-teal-600 absolute left-3.5 top-3.5"></i>
+                  <input type="text" id="search-origin" list="locations-list" placeholder="e.g. Pettah, Colombo" oninput="renderPassengerResults()" class="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition" />
+                </div>
+              </div>
+
+              <!-- Swap Button -->
+              <div class="lg:col-span-1 flex justify-center">
+                <button type="button" onclick="swapLocations()" title="Swap Origin and Destination" class="p-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-600 hover:text-teal-700 border border-slate-200 transition">
+                  <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Destination -->
+              <div class="lg:col-span-3">
+                <label for="search-dest" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Destination</label>
+                <div class="relative">
+                  <i data-lucide="navigation" class="w-4 h-4 text-amber-600 absolute left-3.5 top-3.5"></i>
+                  <input type="text" id="search-dest" list="locations-list" placeholder="e.g. Kandy, Homagama, Galle" oninput="renderPassengerResults()" class="w-full pl-10 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition" />
+                </div>
+              </div>
+
+              <!-- Service Type Filter -->
+              <div class="lg:col-span-2">
+                <label for="filter-operator" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Operator</label>
+                <select id="filter-operator" onchange="renderPassengerResults()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="ALL">All (CTB & Private)</option>
+                  <option value="CTB">CTB (SLTB) Only</option>
+                  <option value="Private">Private Only</option>
+                </select>
+              </div>
+
+              <!-- Category Filter -->
+              <div class="lg:col-span-2">
+                <label for="filter-category" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Category</label>
+                <select id="filter-category" onchange="renderPassengerResults()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="ALL">All Categories</option>
+                  <option value="Normal">Normal</option>
+                  <option value="Semi-Luxury">Semi-Luxury</option>
+                  <option value="AC / Luxury">AC / Luxury</option>
+                  <option value="Expressway">Expressway</option>
+                </select>
+              </div>
+
+              <!-- Clear Button -->
+              <div class="lg:col-span-1">
+                <button type="button" onclick="clearPassengerFilters()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                  All
+                </button>
+              </div>
+            </div>
+
+            <!-- Datalist for Sri Lankan Cities -->
+            <datalist id="locations-list">
+              <option value="Colombo"></option>
+              <option value="Pettah"></option>
+              <option value="Homagama"></option>
+              <option value="Kandy"></option>
+              <option value="Galle"></option>
+              <option value="Horana"></option>
+              <option value="Maharagama"></option>
+              <option value="Nugegoda"></option>
+              <option value="Kadawatha"></option>
+              <option value="Kegalle"></option>
+              <option value="Kalutara"></option>
+              <option value="Matara"></option>
+            </datalist>
+
+            <!-- Quick Fill Chips & Crowd Filter -->
+            <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Popular Corridors:</span>
+                <button onclick="quickSearch('Pettah', 'Homagama')" class="px-3 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold border border-teal-200 transition">138: Pettah → Homagama</button>
+                <button onclick="quickSearch('Colombo', 'Kandy')" class="px-3 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold border border-teal-200 transition">01: Colombo → Kandy</button>
+                <button onclick="quickSearch('Colombo', 'Galle')" class="px-3 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold border border-teal-200 transition">02: Colombo → Galle</button>
+                <button onclick="quickSearch('Pettah', 'Horana')" class="px-3 py-1 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-semibold border border-teal-200 transition">120: Pettah → Horana</button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Crowd:</span>
+                <select id="filter-crowd" onchange="renderPassengerResults()" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none">
+                  <option value="ALL">Any Crowd</option>
+                  <option value="Low">Low (Green)</option>
+                  <option value="Medium">Medium (Orange)</option>
+                  <option value="High">High (Red)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Passenger Content Grid: Unified Timetable + Embedded AI Travel Assistant -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          
+          <!-- Left 8 Cols: Unified Bus Schedule & Fleet Cards -->
+          <div class="lg:col-span-8 space-y-6">
+            <!-- Summary Stats Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Unified Departure Timetable & Fleet</h2>
+                <p id="passenger-results-subtitle" class="text-xs text-slate-500 mt-0.5">Showing all scheduled CTB & Private departures sorted fairly by AI</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-bold">
+                <span id="stat-ctb-count" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200">CTB: 0</span>
+                <span id="stat-priv-count" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200">Private: 0</span>
+              </div>
+            </div>
+
+            <!-- Cards List -->
+            <div id="passenger-bus-list" class="space-y-4">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Read-Only Public AI Timetable Viewer -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600">Official Published Schedule</span>
+                  <h3 class="text-base font-extrabold text-slate-900">Public AI-Balanced Route Timetable</h3>
+                </div>
+                <select id="passenger-tt-route-select" onchange="renderPassengerPublicTimetable()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-teal-500">
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                      <th class="py-2.5 px-3 font-bold">Departure</th>
+                      <th class="py-2.5 px-3 font-bold">Est. Arrival</th>
+                      <th class="py-2.5 px-3 font-bold">Operator</th>
+                      <th class="py-2.5 px-3 font-bold">Bus No</th>
+                      <th class="py-2.5 px-3 font-bold">Category</th>
+                      <th class="py-2.5 px-3 font-bold">Schedule Type</th>
+                    </tr>
+                  </thead>
+                  <tbody id="passenger-public-tt-tbody" class="divide-y divide-slate-100 text-xs">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 4 Cols: AI Travel Assistant Panel -->
+          <div class="lg:col-span-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden sticky top-24 flex flex-col h-[600px]">
+              <!-- AI Header -->
+              <div class="bg-slate-900 text-white p-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-bold flex items-center gap-1.5">
+                      <span>TransitLanka AI Assistant</span>
+                      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    </h3>
+                    <p class="text-[11px] text-slate-300">Ask about routes, crowd status & connections</p>
+                  </div>
+                </div>
+                <button onclick="clearChat()" title="Clear Conversation" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Chat Messages Container -->
+              <div id="ai-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50 text-sm">
+                <!-- Initial Greeting -->
+                <div class="flex items-start gap-2.5">
+                  <div class="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  </div>
+                  <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3 shadow-sm text-slate-700 text-xs leading-relaxed">
+                    Ayubowan! I'm your <strong>TransitLanka AI Travel Assistant</strong>. Ask me anything like:
+                    <ul class="mt-1.5 space-y-1 text-teal-700 font-medium">
+                      <li>• "Which bus goes from Pettah to Homagama with low crowd?"</li>
+                      <li>• "Compare CTB and Private buses to Kandy"</li>
+                      <li>• "How do I get from Homagama to Galle?"</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Prompt Pills -->
+              <div class="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
+                <button onclick="sendSuggestedPrompt('Low crowd buses on Route 138?')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-[11px] font-medium transition">Low crowd 138?</button>
+                <button onclick="sendSuggestedPrompt('Next bus to Kandy?')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-[11px] font-medium transition">Next bus to Kandy?</button>
+                <button onclick="sendSuggestedPrompt('Seasonal schedule status?')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-[11px] font-medium transition">Seasonal status?</button>
+              </div>
+
+              <!-- Chat Input Form -->
+              <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                <input type="text" id="ai-chat-input" placeholder="Ask about Sri Lankan bus routes..." class="flex-1 px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white" required />
+                <button type="submit" id="ai-chat-send" class="p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition shadow-sm">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 2. ADMIN PORTAL VIEW                                                -->
+    <!-- =================================================================== -->
+    <section id="view-admin" class="portal-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <!-- Admin Top Banner -->
+      <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-400">NTC & SLTB Unified Command Center</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30">VERIFIED ADMIN ACCESS</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold mt-1">Fleet Registration & AI Fair Timetable Engine</h1>
+          <p class="text-slate-300 text-sm mt-1">Register CTB and Private buses, balance departure slots fairly without operator bias, and deploy extra buses during peak festivals.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="bg-white/10 px-4 py-2.5 rounded-xl border border-white/10">
+            <p class="text-[11px] text-slate-300">Total Fleet</p>
+            <p id="admin-total-buses" class="text-xl font-extrabold text-white">0</p>
+          </div>
+          <div class="bg-red-500/20 px-4 py-2.5 rounded-xl border border-red-400/30">
+            <p class="text-[11px] text-red-200">CTB Buses</p>
+            <p id="admin-ctb-buses" class="text-xl font-extrabold text-red-300">0</p>
+          </div>
+          <div class="bg-blue-500/20 px-4 py-2.5 rounded-xl border border-blue-400/30">
+            <p class="text-[11px] text-blue-200">Private Buses</p>
+            <p id="admin-priv-buses" class="text-xl font-extrabold text-blue-300">0</p>
+          </div>
+          <button onclick="logoutAdminSession()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow transition flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span>Lock / Logout Admin</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CORE SOLUTION: AI Fair Timetable & Seasonal Surge Generator -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-900 via-brand-800 to-teal-800 text-white p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-amber-300">
+                <i data-lucide="cpu" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-lg sm:text-xl font-extrabold">AI Fair Timetable & Seasonal Peak Surge Studio</h2>
+                <p class="text-xs sm:text-sm text-teal-100">Configure dispatch fairness algorithms, operating hours, rush-hour compression, festival relief buses, and export official PDF timetables.</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
+              <i data-lucide="scale" class="w-3.5 h-3.5 text-amber-300"></i>
+              <span>Zero-Bias Interleaving AI</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-6">
+          <!-- Expanded Multi-Option Controls Grid -->
+          <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- 1. Target Route Selector -->
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">1. Target Bus Route</label>
+                <select id="tt-route-select" onchange="updateTimetableRouteStats()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+
+              <!-- 2. Fairness & Dispatch Strategy -->
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">2. AI Fairness Strategy</label>
+                <select id="tt-strategy-select" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                  <option value="strict-1-1">Strict 1:1 Alternating (CTB ↔ Private)</option>
+                  <option value="ratio-balanced" selected>Proportional Ratio-Balanced (By Fleet)</option>
+                  <option value="peak-compression">Peak-Hour Rush Compression (06:30–09:30 & 16:30–19:30)</option>
+                </select>
+              </div>
+
+              <!-- 3. Base Headway Interval -->
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">3. Base Headway Interval</label>
+                <select id="tt-headway-select" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                  <option value="10">Every 10 Minutes (High Frequency)</option>
+                  <option value="15" selected>Every 15 Minutes (Standard)</option>
+                  <option value="20">Every 20 Minutes (Moderate)</option>
+                  <option value="30">Every 30 Minutes (Long Distance)</option>
+                </select>
+              </div>
+
+              <!-- 4. Bus Category Priority / Mix -->
+              <div>
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">4. Bus Category Priority</label>
+                <select id="tt-category-mix" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                  <option value="ALL">All Categories (Balanced Mix)</option>
+                  <option value="EXPRESS_FIRST">Express / AC / Semi-Luxury Priority</option>
+                  <option value="INTERLEAVED">Normal + Luxury Interleaved</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Second Row: Operating Hours, Festival Mode, 50/50 Relief Surge & Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 pt-3 border-t border-slate-200/80 items-end">
+              <!-- Operating Window Start & End -->
+              <div class="lg:col-span-3">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">5. Operating Window</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <span class="block text-[10px] font-semibold text-slate-400">Start</span>
+                    <input type="time" id="tt-start-time" value="05:30" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800" />
+                  </div>
+                  <div>
+                    <span class="block text-[10px] font-semibold text-slate-400">End</span>
+                    <input type="time" id="tt-end-time" value="21:30" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Season / Festival Mode -->
+              <div class="lg:col-span-3">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">6. Season / Festival Mode</label>
+                <select id="tt-season-select" onchange="handleSeasonChange()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                  <option value="Regular">Regular Weekday / Weekend</option>
+                  <option value="Sinhala & Tamil New Year (Avurudu)">Sinhala & Tamil New Year (Avurudu)</option>
+                  <option value="Christmas Season">Christmas & Year-End Holiday</option>
+                  <option value="Deepawali Festival">Deepawali Festival Peak</option>
+                  <option value="Wesak & Poson">Wesak & Poson Poya Surge</option>
+                </select>
+              </div>
+
+              <!-- Extra Relief Buses (50/50 CTB & Private Split) -->
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">7. Festival Relief (+50/50)</label>
+                <select id="tt-extra-total" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-amber-800 focus:ring-2 focus:ring-amber-500">
+                  <option value="0">+0 Extra (Standard Fleet)</option>
+                  <option value="2">+2 Buses (+1 CTB / +1 Priv)</option>
+                  <option value="4">+4 Buses (+2 CTB / +2 Priv)</option>
+                  <option value="6">+6 Buses (+3 CTB / +3 Priv)</option>
+                  <option value="8">+8 Buses (+4 CTB / +4 Priv)</option>
+                </select>
+              </div>
+
+              <!-- Generate & Export PDF Buttons -->
+              <div class="lg:col-span-4 flex flex-col sm:flex-row gap-2.5">
+                <button onclick="generateFairTimetable()" id="btn-generate-tt" class="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition">
+                  <i data-lucide="wand-2" class="w-4 h-4"></i>
+                  <span>Generate AI Timetable</span>
+                </button>
+                <button onclick="downloadTimetablePDF()" id="btn-download-pdf" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition border border-slate-700">
+                  <i data-lucide="file-down" class="w-4 h-4 text-amber-400"></i>
+                  <span>Download PDF</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Route Fleet Balance Analytics Bar -->
+          <div id="tt-analytics-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-white p-4 rounded-2xl border border-slate-200">
+            <div class="lg:col-span-5 space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-red-700" id="tt-ctb-label">CTB Slots: 0 (50%)</span>
+                <span class="text-blue-700" id="tt-priv-label">Private Slots: 0 (50%)</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+                <div id="tt-ctb-bar" class="bg-red-600 h-full transition-all duration-500" style="width: 50%"></div>
+                <div id="tt-priv-bar" class="bg-blue-600 h-full transition-all duration-500" style="width: 50%"></div>
+              </div>
+              <p id="tt-headway-info" class="text-xs text-slate-500">Estimated Headway: Every 15 mins • Balanced alternating slots</p>
+            </div>
+
+            <div class="lg:col-span-7 bg-teal-50/70 border border-teal-200 rounded-xl p-3.5 flex items-start gap-3">
+              <i data-lucide="sparkles" class="w-5 h-5 text-teal-700 shrink-0 mt-0.5"></i>
+              <div>
+                <h4 class="text-xs font-bold text-teal-900 uppercase tracking-wider">AI Scheduling Rationale & Fairness Report</h4>
+                <p id="tt-ai-explanation" class="text-xs text-teal-800 mt-1 leading-relaxed">
+                  Configure your route, operating window, and fairness strategy above, then click "Generate AI Timetable" to build a zero-bias CTB & Private schedule.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Generated Timetable Output Table -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-teal-600"></i>
+                <span id="tt-output-heading">Active Unified Route Timetable</span>
+              </h3>
+              <div class="flex items-center gap-3">
+                <span class="text-xs text-slate-500 hidden sm:inline">Synced with Passenger Portal</span>
+                <button onclick="downloadTimetablePDF()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span>Export Timetable as PDF</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4 font-bold">Slot #</th>
+                    <th class="py-3 px-4 font-bold">Departure</th>
+                    <th class="py-3 px-4 font-bold">Est. Arrival</th>
+                    <th class="py-3 px-4 font-bold">Route</th>
+                    <th class="py-3 px-4 font-bold">Operator</th>
+                    <th class="py-3 px-4 font-bold">Bus Number</th>
+                    <th class="py-3 px-4 font-bold">Category / Seats</th>
+                    <th class="py-3 px-4 font-bold">Crew (Driver / Cond.)</th>
+                    <th class="py-3 px-4 font-bold">Dispatch Tag</th>
+                  </tr>
+                </thead>
+                <tbody id="tt-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bus & Route Registration CRUD Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Left 4 Cols: Add / Edit Bus Form -->
+        <div class="lg:col-span-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 sticky top-24">
+            <div class="flex items-center justify-between mb-4">
+              <h2 id="bus-form-title" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-teal-600"></i>
+                <span>Register New Bus</span>
+              </h2>
+              <button type="button" id="btn-cancel-edit" onclick="resetBusForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 underline">Cancel Edit</button>
+            </div>
+
+            <form id="admin-bus-form" onsubmit="handleBusFormSubmit(event)" class="space-y-3.5">
+              <input type="hidden" id="edit-bus-id" value="" />
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Bus Number *</label>
+                  <input type="text" id="form-bus-number" placeholder="e.g. WP ND-4512" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold uppercase focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Operator *</label>
+                  <select id="form-operator" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                    <option value="CTB">CTB (SLTB)</option>
+                    <option value="Private">Private</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-1">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Route No *</label>
+                  <input type="text" id="form-route-number" placeholder="138" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Route Name (Origin - Dest) *</label>
+                  <input type="text" id="form-route-name" placeholder="Pettah - Homagama" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Bus Category *</label>
+                  <select id="form-category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500">
+                    <option value="Normal">Normal</option>
+                    <option value="Semi-Luxury">Semi-Luxury</option>
+                    <option value="AC / Luxury">AC / Luxury</option>
+                    <option value="Expressway">Expressway</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Seats Count *</label>
+                  <input type="number" id="form-seats" min="15" max="80" value="54" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-teal-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Driver Name *</label>
+                <input type="text" id="form-driver" list="registered-drivers-list" placeholder="Select or enter driver name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+                <datalist id="registered-drivers-list"></datalist>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Conductor Name *</label>
+                <input type="text" id="form-conductor" list="registered-conductors-list" placeholder="Select or enter conductor name" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+                <datalist id="registered-conductors-list"></datalist>
+              </div>
+
+              <button type="submit" id="btn-save-bus" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
+                <span>Save & Register Bus</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right 8 Cols: Registered Fleet Directory Table -->
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Registered Fleet Directory</h2>
+                <p class="text-xs text-slate-500">Manage all registered CTB and Private buses across Sri Lanka</p>
+              </div>
+              <input type="text" id="admin-fleet-search" oninput="renderAdminFleetTable()" placeholder="Filter by bus no, route, driver..." class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-teal-500" />
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-3 font-bold">Bus & Type</th>
+                    <th class="py-3 px-3 font-bold">Route</th>
+                    <th class="py-3 px-3 font-bold">Category / Seats</th>
+                    <th class="py-3 px-3 font-bold">Driver & Conductor</th>
+                    <th class="py-3 px-3 font-bold">Crowd</th>
+                    <th class="py-3 px-3 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-fleet-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. CONDUCTOR PORTAL VIEW                                            -->
+    <!-- =================================================================== -->
+    <section id="view-conductor" class="portal-view hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Left 7 Cols: Live Crowd Status Controller -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-11 h-11 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-600">Real-Time Occupancy Telemetry</span>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Conductor Live Crowd Console</h1>
+              </div>
+            </div>
+
+            <!-- Select Assigned Bus -->
+            <div class="mb-6">
+              <label for="conductor-bus-select" class="block text-xs font-bold uppercase text-slate-600 mb-2">Select Your Active Bus</label>
+              <select id="conductor-bus-select" onchange="renderConductorBusPanel()" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-teal-500">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <!-- Selected Bus Summary Card -->
+            <div id="conductor-selected-bus-card" class="bg-slate-900 text-white rounded-2xl p-5 mb-6">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Three Prominent Crowd Buttons: Low (Green), Medium (Orange), High (Red) -->
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Tap to Broadcast Live Crowd Density to Passengers:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- LOW -> GREEN -->
+                <button type="button" onclick="updateBusCrowd('Low')" id="btn-crowd-Low" class="crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm">
+                  <div class="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="smile" class="w-7 h-7"></i>
+                  </div>
+                  <span class="text-lg font-extrabold">LOW</span>
+                  <span class="text-xs opacity-90">Plenty of Seats Available</span>
+                </button>
+
+                <!-- MEDIUM -> ORANGE -->
+                <button type="button" onclick="updateBusCrowd('Medium')" id="btn-crowd-Medium" class="crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm">
+                  <div class="w-12 h-12 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="meh" class="w-7 h-7"></i>
+                  </div>
+                  <span class="text-lg font-extrabold">MEDIUM</span>
+                  <span class="text-xs opacity-90">Few Seats / Light Standing</span>
+                </button>
+
+                <!-- HIGH -> RED -->
+                <button type="button" onclick="updateBusCrowd('High')" id="btn-crowd-High" class="crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm">
+                  <div class="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="alert-triangle" class="w-7 h-7"></i>
+                  </div>
+                  <span class="text-lg font-extrabold">HIGH</span>
+                  <span class="text-xs opacity-90">Full Capacity / Heavy Crowd</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Conductor Self-Registration -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1">
+              <i data-lucide="user-plus" class="w-5 h-5 text-teal-600"></i>
+              <span>Conductor Registration</span>
+            </h2>
+            <p class="text-xs text-slate-500 mb-4">Register as a licensed CTB or Private bus conductor to appear in Admin bus dispatch rosters.</p>
+
+            <form onsubmit="handleStaffRegistration(event, 'Conductor')" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                <input type="text" id="reg-conductor-name" placeholder="e.g. Kasun Perera" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Conductor License ID *</label>
+                  <input type="text" id="reg-conductor-license" placeholder="e.g. NTC-C-8942" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium uppercase focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Contact Phone *</label>
+                  <input type="tel" id="reg-conductor-phone" placeholder="077-1234567" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Route</label>
+                <input type="text" id="reg-conductor-route" placeholder="e.g. Route 138 (Pettah - Homagama)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow transition">
+                Complete Conductor Registration
+              </button>
+            </form>
+
+            <!-- Registered Conductors List -->
+            <div class="mt-6 pt-5 border-t border-slate-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Registered Conductors Directory</h3>
+              <div id="registered-conductors-cards" class="space-y-2 max-h-48 overflow-y-auto">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. UNIFIED DRIVER / CONDUCTOR CREW WORKSPACE                        -->
+    <!-- =================================================================== -->
+    <section id="view-crew" class="portal-view hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <!-- Crew Workspace Sub-Role Switcher Banner -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Onboard Crew Operations</span>
+          <h1 class="text-xl sm:text-2xl font-extrabold mt-0.5">Driver & Conductor Unified Workspace</h1>
+          <p class="text-xs text-slate-300 mt-1">Switch seamlessly between Conductor Live Crowd Controls and Driver Duty Roster & Registration.</p>
+        </div>
+        <div class="flex items-center bg-slate-800 p-1.5 rounded-xl border border-white/10 self-start sm:self-center">
+          <button type="button" onclick="switchCrewSubTab('conductor')" id="crew-subtab-conductor" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2">
+            <i data-lucide="ticket" class="w-4 h-4"></i>
+            <span>Conductor Console</span>
+          </button>
+          <button type="button" onclick="switchCrewSubTab('driver')" id="crew-subtab-driver" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2">
+            <i data-lucide="steering-wheel" class="w-4 h-4"></i>
+            <span>Driver Roster</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-View A: Conductor Console -->
+      <div id="crew-panel-conductor" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Left 7 Cols: Live Crowd Status Controller -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-11 h-11 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-600">Real-Time Occupancy Telemetry</span>
+                <h2 class="text-xl font-extrabold text-slate-900">Conductor Live Crowd Console</h2>
+              </div>
+            </div>
+
+            <!-- Select Assigned Bus -->
+            <div class="mb-6">
+              <label for="conductor-bus-select" class="block text-xs font-bold uppercase text-slate-600 mb-2">Select Your Active Bus</label>
+              <select id="conductor-bus-select" onchange="renderConductorBusPanel()" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-teal-500">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <!-- Selected Bus Summary Card -->
+            <div id="conductor-selected-bus-card" class="bg-slate-900 text-white rounded-2xl p-5 mb-6">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Three Prominent Crowd Buttons: Low (Green), Medium (Orange), High (Red) -->
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Tap to Broadcast Live Crowd Density to Passengers:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- LOW -> GREEN -->
+                <button type="button" onclick="updateBusCrowd('Low')" id="btn-crowd-Low" class="crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm">
+                  <div class="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="smile" class="w-7 h-7"></i>
+                  </div>
+                  <span class="text-lg font-extrabold">LOW</span>
+                  <span class="text-xs opacity-90">Plenty of Seats Available</span>
+                </button>
+
+                <!-- MEDIUM -> ORANGE -->
+                <button type="button" onclick="updateBusCrowd('Medium')" id="btn-crowd-Medium" class="crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm">
+                  <div class="w-12 h-12 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="meh" class="w-7 h-7"></i>
+                  </div>
+                  <span class="text-lg font-extrabold">MEDIUM</span>
+                  <span class="text-xs opacity-90">Few Seats / Light Standing</span>
+                </button>
+
+                <!-- HIGH -> RED -->
+                <button type="button" onclick="updateBusCrowd('High')" id="btn-crowd-High" class="crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm">
+                  <div class="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center group-hover:scale-110 transition">
+                    <i data-lucide="alert-triangle" class="w-7 h-7"></i>
+                  </div>
+                  <span class="text-lg font-extrabold">HIGH</span>
+                  <span class="text-xs opacity-90">Full Capacity / Heavy Crowd</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Conductor Self-Registration -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1">
+              <i data-lucide="user-plus" class="w-5 h-5 text-teal-600"></i>
+              <span>Conductor Registration</span>
+            </h2>
+            <p class="text-xs text-slate-500 mb-4">Register as a licensed CTB or Private bus conductor to appear in Admin bus dispatch rosters.</p>
+
+            <form onsubmit="handleStaffRegistration(event, 'Conductor')" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                <input type="text" id="reg-conductor-name" placeholder="e.g. Kasun Perera" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Conductor License ID *</label>
+                  <input type="text" id="reg-conductor-license" placeholder="e.g. NTC-C-8942" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium uppercase focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Contact Phone *</label>
+                  <input type="tel" id="reg-conductor-phone" placeholder="077-1234567" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Route</label>
+                <input type="text" id="reg-conductor-route" placeholder="e.g. Route 138 (Pettah - Homagama)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow transition">
+                Complete Conductor Registration
+              </button>
+            </form>
+
+            <!-- Registered Conductors List -->
+            <div class="mt-6 pt-5 border-t border-slate-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Registered Conductors Directory</h3>
+              <div id="registered-conductors-cards" class="space-y-2 max-h-48 overflow-y-auto">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-View B: Driver Roster & Registration -->
+      <div id="crew-panel-driver" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Left 7 Cols: Driver Shift & Assigned Bus Dashboard -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-md p-6">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
+                <i data-lucide="steering-wheel" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Driver Duty Roster</span>
+                <h2 class="text-xl font-extrabold text-slate-900">Driver Assignment & Dispatch Schedule</h2>
+              </div>
+            </div>
+
+            <div class="mb-5">
+              <label for="driver-profile-select" class="block text-xs font-bold uppercase text-slate-600 mb-2">Select Driver Profile</label>
+              <select id="driver-profile-select" onchange="renderDriverDashboard()" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-teal-500">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div id="driver-assignment-container" class="space-y-4">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Driver Self-Registration -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2 mb-1">
+              <i data-lucide="user-plus" class="w-5 h-5 text-blue-600"></i>
+              <span>Driver Registration</span>
+            </h2>
+            <p class="text-xs text-slate-500 mb-4">Register as a heavy-vehicle licensed bus driver for CTB or Private route allocation.</p>
+
+            <form onsubmit="handleStaffRegistration(event, 'Driver')" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                <input type="text" id="reg-driver-name" placeholder="e.g. Nimal Jayawardena" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Heavy Vehicle License *</label>
+                  <input type="text" id="reg-driver-license" placeholder="e.g. B2491042" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium uppercase focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Contact Phone *</label>
+                  <input type="tel" id="reg-driver-phone" placeholder="071-9876543" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Route</label>
+                <input type="text" id="reg-driver-route" placeholder="e.g. Route 01 (Colombo - Kandy)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow transition">
+                Complete Driver Registration
+              </button>
+            </form>
+
+            <!-- Registered Drivers List -->
+            <div class="mt-6 pt-5 border-t border-slate-100">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Registered Drivers Directory</h3>
+              <div id="registered-drivers-cards" class="space-y-2 max-h-48 overflow-y-auto">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bus Details Modal (For Passengers) -->
+  <div id="bus-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div id="modal-header-bg" class="p-5 text-white flex items-center justify-between bg-slate-900">
+        <div>
+          <span id="modal-operator-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/20">CTB</span>
+          <h3 id="modal-bus-number" class="text-2xl font-extrabold mt-1">WP ND-4512</h3>
+          <p id="modal-route-title" class="text-xs text-slate-200">Route 138: Pettah - Homagama</p>
+        </div>
+        <button onclick="closeBusModal()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-400">Bus Category</p>
+            <p id="modal-category" class="font-bold text-slate-800">Normal</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-400">Seats Capacity</p>
+            <p id="modal-seats" class="font-bold text-slate-800">54 Seats</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-400">Driver Name</p>
+            <p id="modal-driver" class="font-bold text-slate-800">Sunil Shantha</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-400">Conductor Name</p>
+            <p id="modal-conductor" class="font-bold text-slate-800">Ruwan Kumara</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <p class="text-xs font-bold text-slate-500">Live Passenger Crowd Status</p>
+            <p class="text-[11px] text-slate-400">Updated live by onboard conductor</p>
+          </div>
+          <span id="modal-crowd-badge" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold">Low</span>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Key Intermediate Stops & Est. Fare</p>
+          <p id="modal-stops" class="text-xs text-slate-700 bg-teal-50/60 border border-teal-100 p-3 rounded-xl leading-relaxed"></p>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button onclick="closeBusModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+            Close Details
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-6 px-4 border-t border-slate-800 mt-12">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-white">TransitLanka</span>
+        <span>• Unified SLTB (CTB) & Private Bus Smart Transportation Grid</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="resetDemoData()" class="text-teal-400 hover:underline font-semibold">Reset Demo Fleet Data</button>
+        <span>© 2026 Sri Lanka Smart Mobility Initiative</span>
+      </div>
+    </div>
+  </footer>
+
+  </div><!-- End of #app-shell -->
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (STATE, AI FAIR TIMETABLE, GEMINI AI ASSISTANT)     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'transitlanka_state_v1';
+    const ADMIN_SESSION_KEY = 'transitlanka_admin_auth_token';
+    const VALID_ADMIN_CREDENTIALS = [
+      { id: 'admin@transitlanka.lk', pass: 'admin123' },
+      { id: 'admin', pass: 'admin123' }
+    ];
+
+    function isAdminAuthenticated() {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'VERIFIED_NTC_ADMIN_2026';
+    }
+
+    function openAdminLoginModal() {
+      if (isAdminAuthenticated()) {
+        enterWorkspace('admin');
+        return;
+      }
+      document.getElementById('admin-login-error').classList.add('hidden');
+      document.getElementById('admin-login-id').value = '';
+      document.getElementById('admin-login-pass').value = '';
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    function fillDemoAdminCredentials() {
+      document.getElementById('admin-login-id').value = 'admin@transitlanka.lk';
+      document.getElementById('admin-login-pass').value = 'admin123';
+      document.getElementById('admin-login-error').classList.add('hidden');
+    }
+
+    function handleAdminLoginSubmit(e) {
+      e.preventDefault();
+      const enteredId = document.getElementById('admin-login-id').value.trim().toLowerCase();
+      const enteredPass = document.getElementById('admin-login-pass').value;
+
+      const isValid = VALID_ADMIN_CREDENTIALS.some(
+        cred => cred.id.toLowerCase() === enteredId && cred.pass === enteredPass
+      );
+
+      if (!isValid) {
+        document.getElementById('admin-login-error').classList.remove('hidden');
+        showToast('Unauthorized access attempt blocked. Check Admin credentials.', 'danger');
+        return;
+      }
+
+      sessionStorage.setItem(ADMIN_SESSION_KEY, 'VERIFIED_NTC_ADMIN_2026');
+      closeAdminLoginModal();
+      enterWorkspace('admin');
+      showToast('Admin Control Center unlocked. Welcome, Authorized Operator.', 'success');
+    }
+
+    function logoutAdminSession() {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      appState.activeRole = 'passenger';
+      saveState();
+      showRoleLanding();
+      showToast('Admin session locked and signed out.', 'info');
+    }
+
+    function handleLockOrSwitchRole() {
+      if (isAdminAuthenticated()) {
+        logoutAdminSession();
+      } else {
+        showRoleLanding();
+      }
+    }
+
+    // Default Sri Lankan Fleet, Staff, and Route Metadata
+    const DEFAULT_STATE = {
+      activeRole: 'passenger',
+      activeCrewSubTab: 'conductor',
+      hasSelectedRoleOnStartup: false,
+      seasonMode: 'Regular',
+      extraSeasonalCTB: 0,
+      extraSeasonalPriv: 0,
+      timetableConfig: {
+        strategy: 'ratio-balanced',
+        baseHeadway: 15,
+        categoryMix: 'ALL',
+        startTime: '05:30',
+        endTime: '21:30',
+        extraTotal: 0
+      },
+      buses: [
+        // Route 138: Pettah - Homagama (3 CTB, 3 Private)
+        {
+          id: 'bus-101',
+          busNumber: 'WP NA-4512',
+          operator: 'CTB',
+          routeNumber: '138',
+          routeName: 'Pettah - Homagama',
+          category: 'Normal',
+          seats: 54,
+          driverName: 'Sunil Shantha',
+          conductorName: 'Ruwan Kumara',
+          crowd: 'Low',
+          departureTime: '06:30 AM',
+          isSeasonalExtra: false,
+          stops: 'Pettah Central • Fort • Town Hall • Thunmulla • Nugegoda • Maharagama • Kottawa • Homagama (Est. Fare: Rs. 110)'
+        },
+        {
+          id: 'bus-102',
+          busNumber: 'WP ND-7821',
+          operator: 'Private',
+          routeNumber: '138',
+          routeName: 'Pettah - Homagama',
+          category: 'Semi-Luxury',
+          seats: 49,
+          driverName: 'Chaminda Silva',
+          conductorName: 'Kasun Perera',
+          crowd: 'Medium',
+          departureTime: '06:45 AM',
+          isSeasonalExtra: false,
+          stops: 'Pettah • Slave Island • Kollupitiya • Bambalapitiya • Nugegoda • Maharagama • Kottawa • Homagama (Est. Fare: Rs. 140)'
+        },
+        {
+          id: 'bus-103',
+          busNumber: 'WP NB-1904',
+          operator: 'CTB',
+          routeNumber: '138',
+          routeName: 'Pettah - Homagama',
+          category: 'AC / Luxury',
+          seats: 42,
+          driverName: 'Ajith Kumara',
+          conductorName: 'Nuwan Pradeep',
+          crowd: 'Low',
+          departureTime: '07:00 AM',
+          isSeasonalExtra: false,
+          stops: 'Pettah • Town Hall • Nugegoda • Maharagama • Kottawa • Homagama (Est. Fare: Rs. 220)'
+        },
+        {
+          id: 'bus-104',
+          busNumber: 'WP NC-6310',
+          operator: 'Private',
+          routeNumber: '138',
+          routeName: 'Pettah - Homagama',
+          category: 'Normal',
+          seats: 52,
+          driverName: 'Prasanna Fernando',
+          conductorName: 'Dinesh Lakmal',
+          crowd: 'High',
+          departureTime: '07:15 AM',
+          isSeasonalExtra: false,
+          stops: 'Pettah • Town Hall • Nugegoda • Maharagama • Pannipitiya • Kottawa • Homagama (Est. Fare: Rs. 110)'
+        },
+
+        // Route 01: Colombo - Kandy (2 CTB, 2 Private)
+        {
+          id: 'bus-201',
+          busNumber: 'CP NA-8820',
+          operator: 'CTB',
+          routeNumber: '01',
+          routeName: 'Colombo - Kandy',
+          category: 'Semi-Luxury',
+          seats: 48,
+          driverName: 'Nimal Jayawardena',
+          conductorName: 'Tharindu Bandara',
+          crowd: 'Medium',
+          departureTime: '07:00 AM',
+          isSeasonalExtra: false,
+          stops: 'Colombo Bastian Mawatha • Peliyagoda • Kadawatha • Nittambuwa • Warakapola • Kegalle • Mawanella • Peradeniya • Kandy (Est. Fare: Rs. 480)'
+        },
+        {
+          id: 'bus-202',
+          busNumber: 'WP NE-3319',
+          operator: 'Private',
+          routeNumber: '01',
+          routeName: 'Colombo - Kandy',
+          category: 'AC / Luxury',
+          seats: 36,
+          driverName: 'Rohan Dissanayake',
+          conductorName: 'Saman Ekanayake',
+          crowd: 'Low',
+          departureTime: '07:30 AM',
+          isSeasonalExtra: false,
+          stops: 'Colombo • Kadawatha • Ambepussa • Kegalle • Kadugannawa • Peradeniya • Kandy Good Shed (Est. Fare: Rs. 750)'
+        },
+        {
+          id: 'bus-203',
+          busNumber: 'CP NB-5510',
+          operator: 'CTB',
+          routeNumber: '01',
+          routeName: 'Colombo - Kandy',
+          category: 'Normal',
+          seats: 54,
+          driverName: 'Mahinda Rathnayake',
+          conductorName: 'Gayan Herath',
+          crowd: 'High',
+          departureTime: '08:00 AM',
+          isSeasonalExtra: false,
+          stops: 'Colombo • Kiribathgoda • Nittambuwa • Kegalle • Mawanella • Kandy (Est. Fare: Rs. 360)'
+        },
+        {
+          id: 'bus-204',
+          busNumber: 'CP NC-9012',
+          operator: 'Private',
+          routeNumber: '01',
+          routeName: 'Colombo - Kandy',
+          category: 'Normal',
+          seats: 50,
+          driverName: 'Upul Wijesinghe',
+          conductorName: 'Asanka Gamage',
+          crowd: 'Medium',
+          departureTime: '08:30 AM',
+          isSeasonalExtra: false,
+          stops: 'Colombo • Kadawatha • Yakkala • Warakapola • Kegalle • Kandy (Est. Fare: Rs. 360)'
+        },
+
+        // Route 02: Colombo - Galle (2 CTB, 2 Private)
+        {
+          id: 'bus-301',
+          busNumber: 'SP NA-2190',
+          operator: 'CTB',
+          routeNumber: '02',
+          routeName: 'Colombo - Galle',
+          category: 'Expressway',
+          seats: 45,
+          driverName: 'Lalith Mendis',
+          conductorName: 'Chathura De Silva',
+          crowd: 'Low',
+          departureTime: '07:15 AM',
+          isSeasonalExtra: false,
+          stops: 'Makumbura MMC / Colombo • Southern Expressway (E01) • Pinnaduwa Interchange • Galle Central (Est. Fare: Rs. 850)'
+        },
+        {
+          id: 'bus-302',
+          busNumber: 'SP ND-6401',
+          operator: 'Private',
+          routeNumber: '02',
+          routeName: 'Colombo - Galle',
+          category: 'Normal',
+          seats: 52,
+          driverName: 'Sampath Gunasekara',
+          conductorName: 'Dilshan Perera',
+          crowd: 'Medium',
+          departureTime: '07:40 AM',
+          isSeasonalExtra: false,
+          stops: 'Colombo • Dehiwala • Moratuwa • Panadura • Kalutara • Beruwala • Aluthgama • Ambalangoda • Hikkaduwa • Galle (Est. Fare: Rs. 340)'
+        },
+        {
+          id: 'bus-303',
+          busNumber: 'SP NB-7743',
+          operator: 'CTB',
+          routeNumber: '02',
+          routeName: 'Colombo - Galle',
+          category: 'Normal',
+          seats: 54,
+          driverName: 'Gamini Abeywickrama',
+          conductorName: 'Mahesh Karunaratne',
+          crowd: 'High',
+          departureTime: '08:05 AM',
+          isSeasonalExtra: false,
+          stops: 'Colombo • Mt. Lavinia • Panadura • Kalutara • Bentota • Hikkaduwa • Galle (Est. Fare: Rs. 340)'
+        },
+
+        // Route 120: Pettah - Horana (1 CTB, 2 Private)
+        {
+          id: 'bus-401',
+          busNumber: 'WP NA-3108',
+          operator: 'CTB',
+          routeNumber: '120',
+          routeName: 'Pettah - Horana',
+          category: 'Normal',
+          seats: 54,
+          driverName: 'Bandula Jayasinghe',
+          conductorName: 'IsuruMadushan',
+          crowd: 'Low',
+          departureTime: '07:10 AM',
+          isSeasonalExtra: false,
+          stops: 'Pettah • Pamankada • Kohuwala • Boralesgamuwa • Piliyandala • Kesbewa • Kahathuduwa • Pokunuwita • Horana (Est. Fare: Rs. 150)'
+        },
+        {
+          id: 'bus-402',
+          busNumber: 'WP NE-5022',
+          operator: 'Private',
+          routeNumber: '120',
+          routeName: 'Pettah - Horana',
+          category: 'AC / Luxury',
+          seats: 40,
+          driverName: 'Suranga Alwis',
+          conductorName: 'Janaka Peiris',
+          crowd: 'Medium',
+          departureTime: '07:30 AM',
+          isSeasonalExtra: false,
+          stops: 'Pettah • Kohuwala • Piliyandala • Kesbewa • Horana (Est. Fare: Rs. 290)'
+        }
+      ],
+      staff: [
+        { id: 'st-1', name: 'Sunil Shantha', role: 'Driver', licenseId: 'B1948201', phone: '071-4521890', preferredRoute: 'Route 138' },
+        { id: 'st-2', name: 'Chaminda Silva', role: 'Driver', licenseId: 'B2084112', phone: '077-8841209', preferredRoute: 'Route 138' },
+        { id: 'st-3', name: 'Nimal Jayawardena', role: 'Driver', licenseId: 'B1839204', phone: '071-3329081', preferredRoute: 'Route 01' },
+        { id: 'st-4', name: 'Lalith Mendis', role: 'Driver', licenseId: 'B2290184', phone: '076-5541902', preferredRoute: 'Route 02' },
+        { id: 'st-5', name: 'Ruwan Kumara', role: 'Conductor', licenseId: 'NTC-C-4412', phone: '075-6612390', preferredRoute: 'Route 138' },
+        { id: 'st-6', name: 'Kasun Perera', role: 'Conductor', licenseId: 'NTC-C-5190', phone: '077-9012345', preferredRoute: 'Route 138' },
+        { id: 'st-7', name: 'Tharindu Bandara', role: 'Conductor', licenseId: 'NTC-C-6201', phone: '071-7782341', preferredRoute: 'Route 01' },
+        { id: 'st-8', name: 'Chathura De Silva', role: 'Conductor', licenseId: 'NTC-C-7340', phone: '078-4412098', preferredRoute: 'Route 02' }
+      ],
+      generatedTimetables: {} // Keyed by routeNumber
+    };
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function resetDemoData() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      // Pre-generate initial fair timetables for all default routes
+      getUniqueRoutes().forEach(r => {
+        appState.generatedTimetables[r.routeNumber] = buildFairScheduleForRoute(r.routeNumber, {
+          seasonMode: 'Regular',
+          extraCtbCount: 0,
+          extraPrivCount: 0,
+          strategy: 'ratio-balanced',
+          baseHeadway: 15,
+          categoryMix: 'ALL',
+          startTime: '05:30',
+          endTime: '21:30'
+        });
+      });
+      saveState();
+      refreshAllViews();
+      showToast('Demo fleet, staff, and AI timetables reset to defaults.', 'info');
+    }
+
+    // Initialize default timetables if empty
+    if (!appState.generatedTimetables || Object.keys(appState.generatedTimetables).length === 0) {
+      getUniqueRoutes().forEach(r => {
+        appState.generatedTimetables[r.routeNumber] = buildFairScheduleForRoute(r.routeNumber, {
+          seasonMode: appState.seasonMode || 'Regular',
+          extraCtbCount: 0,
+          extraPrivCount: 0,
+          strategy: 'ratio-balanced',
+          baseHeadway: 15,
+          categoryMix: 'ALL',
+          startTime: '05:30',
+          endTime: '21:30'
+        });
+      });
+      saveState();
+    }
+
+    // =========================================================================
+    // STARTUP ROLE LANDING & NAVIGATION
+    // =========================================================================
+    function showRoleLanding() {
+      document.getElementById('role-landing-screen').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function enterWorkspace(role) {
+      if (role === 'admin' && !isAdminAuthenticated()) {
+        openAdminLoginModal();
+        showToast('Authentication required to access the Admin Control Center.', 'warning');
+        return;
+      }
+      appState.hasSelectedRoleOnStartup = true;
+      document.getElementById('role-landing-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      switchRole(role);
+    }
+
+    function switchCrewSubTab(subTab) {
+      appState.activeCrewSubTab = subTab;
+      saveState();
+
+      const condPanel = document.getElementById('crew-panel-conductor');
+      const drvPanel = document.getElementById('crew-panel-driver');
+      const condBtn = document.getElementById('crew-subtab-conductor');
+      const drvBtn = document.getElementById('crew-subtab-driver');
+
+      if (subTab === 'conductor') {
+        condPanel.classList.remove('hidden');
+        drvPanel.classList.add('hidden');
+        condBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-teal-500 text-slate-950 shadow';
+        drvBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white';
+      } else {
+        condPanel.classList.add('hidden');
+        drvPanel.classList.remove('hidden');
+        drvBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-blue-500 text-white shadow';
+        condBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2 text-slate-300 hover:text-white';
+      }
+      lucide.createIcons();
+    }
+
+    function updateNavigationAccessControl() {
+      const adminVerified = isAdminAuthenticated();
+      const navPassenger = document.getElementById('nav-passenger');
+      const navCrew = document.getElementById('nav-crew');
+      const navAdmin = document.getElementById('nav-admin');
+      const adminBadge = document.getElementById('header-admin-badge');
+      const lockText = document.getElementById('header-lock-text');
+
+      if (adminVerified) {
+        navAdmin.classList.remove('hidden');
+        navPassenger.classList.remove('hidden');
+        navCrew.classList.remove('hidden');
+        adminBadge.classList.remove('hidden');
+        lockText.textContent = 'Lock / Logout Admin';
+      } else {
+        // Strict isolation: Passengers and Drivers/Conductors cannot see or access Admin
+        navAdmin.classList.add('hidden');
+        adminBadge.classList.add('hidden');
+        lockText.textContent = 'Switch Role';
+
+        if (appState.activeRole === 'passenger') {
+          navPassenger.classList.remove('hidden');
+          navCrew.classList.add('hidden');
+        } else {
+          navPassenger.classList.add('hidden');
+          navCrew.classList.remove('hidden');
+        }
+      }
+    }
+
+    function switchRole(role) {
+      // Enforce RBAC guard against any programmatic or UI bypass into Admin
+      if (role === 'admin' && !isAdminAuthenticated()) {
+        openAdminLoginModal();
+        showToast('Access Denied: Admin login credentials required.', 'danger');
+        return;
+      }
+
+      // Backward compatibility if 'conductor' or 'driver' passed
+      if (role === 'conductor' || role === 'driver') {
+        appState.activeCrewSubTab = role;
+        role = 'crew';
+      }
+      appState.activeRole = role;
+      saveState();
+
+      updateNavigationAccessControl();
+
+      document.querySelectorAll('.portal-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${role}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      document.querySelectorAll('.role-tab').forEach(tab => {
+        tab.classList.remove('bg-teal-500', 'text-slate-950', 'shadow-sm');
+        tab.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+      });
+      const activeTab = document.getElementById(`nav-${role}`);
+      if (activeTab) {
+        activeTab.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+        activeTab.classList.add('bg-teal-500', 'text-slate-950', 'shadow-sm');
+      }
+
+      if (role === 'crew') {
+        switchCrewSubTab(appState.activeCrewSubTab || 'conductor');
+      }
+
+      refreshAllViews();
+      lucide.createIcons();
+    }
+
+    function refreshAllViews() {
+      updateSeasonHeaders();
+      renderPassengerResults();
+      populatePassengerPublicTimetableSelect();
+      renderPassengerPublicTimetable();
+      if (isAdminAuthenticated()) {
+        renderAdminOverview();
+        populateTimetableRouteSelect();
+        renderAdminFleetTable();
+        populateStaffDatalists();
+      }
+      populateConductorBusSelect();
+      renderConductorBusPanel();
+      renderStaffLists();
+      populateDriverSelect();
+      renderDriverDashboard();
+      lucide.createIcons();
+    }
+
+    function updateSeasonHeaders() {
+      const season = appState.seasonMode || 'Regular';
+      const headerText = document.getElementById('header-season-text');
+      const pTitle = document.getElementById('passenger-season-title');
+      const pDesc = document.getElementById('passenger-season-desc');
+
+      if (headerText) headerText.textContent = season === 'Regular' ? 'Regular Season' : `${season} Surge`;
+      if (pTitle) {
+        pTitle.textContent = season === 'Regular' ? 'Regular Daily Schedule' : `${season} — Peak Surge Active`;
+      }
+      if (pDesc) {
+        const extraCount = appState.buses.filter(b => b.isSeasonalExtra).length;
+        pDesc.textContent = season === 'Regular'
+          ? 'Equal alternating CTB & Private headway across all island routes.'
+          : `${extraCount} additional seasonal buses deployed across high-demand corridors to eliminate overcrowding.`;
+      }
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 border-teal-500 text-white',
+        info: 'bg-slate-900 border-blue-400 text-white',
+        warning: 'bg-amber-950 border-amber-400 text-amber-50',
+        danger: 'bg-red-950 border-red-400 text-red-50'
+      };
+      const iconNames = {
+        success: 'check-circle-2',
+        info: 'info',
+        warning: 'alert-circle',
+        danger: 'trash-2'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconNames[type] || 'check-circle-2'}" class="w-4 h-4 shrink-0 text-teal-400"></i>
+        <span class="flex-1">${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // =========================================================================
+    // HELPER FUNCTIONS FOR ROUTES, CROWDS & BADGES
+    // =========================================================================
+    function getUniqueRoutes() {
+      const map = new Map();
+      appState.buses.forEach(bus => {
+        if (!map.has(bus.routeNumber)) {
+          map.set(bus.routeNumber, {
+            routeNumber: bus.routeNumber,
+            routeName: bus.routeName
+          });
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function getCrowdBadgeHTML(crowd) {
+      if (crowd === 'Low') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800 border border-green-300">
+          <span class="w-2 h-2 rounded-full bg-green-600"></span>Low Crowd
+        </span>`;
+      } else if (crowd === 'Medium') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-300">
+          <span class="w-2 h-2 rounded-full bg-orange-600"></span>Medium Crowd
+        </span>`;
+      } else {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-300">
+          <span class="w-2 h-2 rounded-full bg-red-600"></span>High Crowd
+        </span>`;
+      }
+    }
+
+    function getOperatorBadgeHTML(operator) {
+      if (operator === 'CTB') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-red-700 text-white tracking-wide shadow-xs">CTB</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-blue-700 text-white tracking-wide shadow-xs">PRIVATE</span>`;
+    }
+
+    // =========================================================================
+    // 1. PASSENGER SEARCH & UNIFIED TIMETABLE VIEW
+    // =========================================================================
+    function quickSearch(origin, dest) {
+      document.getElementById('search-origin').value = origin;
+      document.getElementById('search-dest').value = dest;
+      renderPassengerResults();
+    }
+
+    function swapLocations() {
+      const orig = document.getElementById('search-origin');
+      const dest = document.getElementById('search-dest');
+      const temp = orig.value;
+      orig.value = dest.value;
+      dest.value = temp;
+      renderPassengerResults();
+    }
+
+    function clearPassengerFilters() {
+      document.getElementById('search-origin').value = '';
+      document.getElementById('search-dest').value = '';
+      document.getElementById('filter-operator').value = 'ALL';
+      document.getElementById('filter-category').value = 'ALL';
+      document.getElementById('filter-crowd').value = 'ALL';
+      renderPassengerResults();
+    }
+
+    function renderPassengerResults() {
+      const originQuery = (document.getElementById('search-origin')?.value || '').trim().toLowerCase();
+      const destQuery = (document.getElementById('search-dest')?.value || '').trim().toLowerCase();
+      const operatorFilter = document.getElementById('filter-operator')?.value || 'ALL';
+      const categoryFilter = document.getElementById('filter-category')?.value || 'ALL';
+      const crowdFilter = document.getElementById('filter-crowd')?.value || 'ALL';
+
+      // Build unified list combining AI-scheduled departure slots with live bus attributes
+      let unifiedEntries = [];
+      getUniqueRoutes().forEach(route => {
+        const schedule = appState.generatedTimetables[route.routeNumber] || [];
+        schedule.forEach(slot => {
+          const liveBus = appState.buses.find(b => b.id === slot.busId);
+          if (liveBus) {
+            unifiedEntries.push({
+              ...liveBus,
+              scheduledDeparture: slot.departureTime,
+              slotIndex: slot.slotNumber,
+              dispatchTag: slot.dispatchType
+            });
+          }
+        });
+      });
+
+      // Fallback if any newly added bus hasn't been scheduled yet
+      appState.buses.forEach(bus => {
+        if (!unifiedEntries.some(e => e.id === bus.id)) {
+          unifiedEntries.push({
+            ...bus,
+            scheduledDeparture: bus.departureTime || '08:30 AM',
+            slotIndex: 99,
+            dispatchTag: bus.isSeasonalExtra ? 'SEASONAL EXTRA' : 'Standard'
+          });
+        }
+      });
+
+      // Apply filters
+      const filtered = unifiedEntries.filter(bus => {
+        const searchableText = `${bus.routeName} ${bus.routeNumber} ${bus.stops || ''}`.toLowerCase();
+        const matchesOrigin = !originQuery || searchableText.includes(originQuery);
+        const matchesDest = !destQuery || searchableText.includes(destQuery);
+        const matchesOperator = operatorFilter === 'ALL' || bus.operator === operatorFilter;
+        const matchesCategory = categoryFilter === 'ALL' || bus.category === categoryFilter;
+        const matchesCrowd = crowdFilter === 'ALL' || bus.crowd === crowdFilter;
+        return matchesOrigin && matchesDest && matchesOperator && matchesCategory && matchesCrowd;
+      });
+
+      // Update CTB & Private counts
+      const ctbCount = filtered.filter(b => b.operator === 'CTB').length;
+      const privCount = filtered.filter(b => b.operator === 'Private').length;
+      document.getElementById('stat-ctb-count').textContent = `CTB: ${ctbCount}`;
+      document.getElementById('stat-priv-count').textContent = `Private: ${privCount}`;
+
+      const subtitle = document.getElementById('passenger-results-subtitle');
+      if (originQuery || destQuery) {
+        subtitle.textContent = `Found ${filtered.length} unified departures matching "${originQuery || 'Any'}" → "${destQuery || 'Any'}"`;
+      } else {
+        subtitle.textContent = `Showing ${filtered.length} AI-synchronized CTB & Private departures across all routes`;
+      }
+
+      const container = document.getElementById('passenger-bus-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">No Direct Buses Found</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Try clearing filters or ask the TransitLanka AI Assistant on the right for multi-bus transfer connections!</p>
+            <button onclick="clearPassengerFilters()" class="mt-4 px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Reset Search Filters</button>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = filtered.map(bus => {
+        const borderAccent = bus.operator === 'CTB' ? 'border-l-4 border-l-red-600' : 'border-l-4 border-l-blue-600';
+        const seasonalBadge = bus.isSeasonalExtra
+          ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">FESTIVAL EXTRA</span>`
+          : '';
+
+        return `
+          <div onclick="openBusModal('${bus.id}')" class="bg-white hover:bg-slate-50/90 rounded-2xl border border-slate-200 ${borderAccent} p-4 sm:p-5 shadow-xs hover:shadow-md transition cursor-pointer">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <!-- Left: Time, Route & Operator -->
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-900">${bus.scheduledDeparture}</span>
+                  ${getOperatorBadgeHTML(bus.operator)}
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                    Route ${bus.routeNumber}
+                  </span>
+                  ${seasonalBadge}
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-800">${bus.routeName}</h3>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <span class="font-semibold text-slate-700"><i data-lucide="hash" class="w-3.5 h-3.5 inline text-teal-600"></i> ${bus.busNumber}</span>
+                  <span><i data-lucide="armchair" class="w-3.5 h-3.5 inline text-slate-400"></i> ${bus.category} (${bus.seats} Seats)</span>
+                </div>
+              </div>
+
+              <!-- Right: Live Crowd Badge & Crew -->
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                ${getCrowdBadgeHTML(bus.crowd)}
+                <div class="text-[11px] text-slate-500 text-right">
+                  <div>Driver: <span class="font-semibold text-slate-700">${bus.driverName}</span></div>
+                  <div>Conductor: <span class="font-semibold text-slate-700">${bus.conductorName}</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function openBusModal(busId) {
+      const bus = appState.buses.find(b => b.id === busId);
+      if (!bus) return;
+
+      const headerBg = document.getElementById('modal-header-bg');
+      headerBg.className = `p-5 text-white flex items-center justify-between ${bus.operator === 'CTB' ? 'bg-red-800' : 'bg-blue-900'}`;
+
+      document.getElementById('modal-operator-badge').textContent = bus.operator === 'CTB' ? 'SLTB / CTB PUBLIC SERVICE' : 'PRIVATE LICENSED OPERATOR';
+      document.getElementById('modal-bus-number').textContent = bus.busNumber;
+      document.getElementById('modal-route-title').textContent = `Route ${bus.routeNumber}: ${bus.routeName}`;
+      document.getElementById('modal-category').textContent = bus.category;
+      document.getElementById('modal-seats').textContent = `${bus.seats} Passenger Seats`;
+      document.getElementById('modal-driver').textContent = bus.driverName;
+      document.getElementById('modal-conductor').textContent = bus.conductorName;
+      document.getElementById('modal-stops').textContent = bus.stops || `Direct & Intermediate stops along ${bus.routeName} corridor.`;
+
+      const crowdBadge = document.getElementById('modal-crowd-badge');
+      crowdBadge.outerHTML = `<div id="modal-crowd-badge">${getCrowdBadgeHTML(bus.crowd)}</div>`;
+
+      document.getElementById('bus-detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeBusModal() {
+      document.getElementById('bus-detail-modal').classList.add('hidden');
+    }
+
+    function populatePassengerPublicTimetableSelect() {
+      const sel = document.getElementById('passenger-tt-route-select');
+      if (!sel) return;
+      const prev = sel.value;
+      const routes = getUniqueRoutes();
+      sel.innerHTML = routes.map(r => `<option value="${r.routeNumber}">Route ${r.routeNumber}: ${r.routeName}</option>`).join('');
+      if (prev && routes.some(r => r.routeNumber === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function renderPassengerPublicTimetable() {
+      const routeNum = document.getElementById('passenger-tt-route-select')?.value;
+      const tbody = document.getElementById('passenger-public-tt-tbody');
+      if (!tbody || !routeNum) return;
+
+      const slots = appState.generatedTimetables[routeNum] || [];
+      if (slots.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400">No published departures for this route yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = slots.map(slot => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">${slot.departureTime}</td>
+          <td class="py-2.5 px-3 text-slate-500 font-semibold whitespace-nowrap">${slot.arrivalTime || '-'}</td>
+          <td class="py-2.5 px-3">${getOperatorBadgeHTML(slot.operator)}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${slot.busNumber}</td>
+          <td class="py-2.5 px-3 text-slate-600">${slot.category}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">${slot.dispatchType}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 2. ADMIN PORTAL: BUS CRUD & AI FAIR TIMETABLE + SEASONAL SURGE ENGINE
+    // =========================================================================
+    function renderAdminOverview() {
+      const total = appState.buses.length;
+      const ctb = appState.buses.filter(b => b.operator === 'CTB').length;
+      const priv = appState.buses.filter(b => b.operator === 'Private').length;
+
+      document.getElementById('admin-total-buses').textContent = total;
+      document.getElementById('admin-ctb-buses').textContent = ctb;
+      document.getElementById('admin-priv-buses').textContent = priv;
+    }
+
+    function populateStaffDatalists() {
+      const driverList = document.getElementById('registered-drivers-list');
+      const condList = document.getElementById('registered-conductors-list');
+
+      const drivers = appState.staff.filter(s => s.role === 'Driver');
+      const conductors = appState.staff.filter(s => s.role === 'Conductor');
+
+      driverList.innerHTML = drivers.map(d => `<option value="${d.name}">${d.licenseId} (${d.preferredRoute || 'Any'})</option>`).join('');
+      condList.innerHTML = conductors.map(c => `<option value="${c.name}">${c.licenseId} (${c.preferredRoute || 'Any'})</option>`).join('');
+    }
+
+    function handleBusFormSubmit(e) {
+      e.preventDefault();
+      if (!isAdminAuthenticated()) {
+        showToast('Unauthorized action blocked. Admin session required.', 'danger');
+        return;
+      }
+      const editId = document.getElementById('edit-bus-id').value;
+      const busNumber = document.getElementById('form-bus-number').value.trim().toUpperCase();
+      const operator = document.getElementById('form-operator').value;
+      const routeNumber = document.getElementById('form-route-number').value.trim();
+      const routeName = document.getElementById('form-route-name').value.trim();
+      const category = document.getElementById('form-category').value;
+      const seats = parseInt(document.getElementById('form-seats').value, 10) || 54;
+      const driverName = document.getElementById('form-driver').value.trim();
+      const conductorName = document.getElementById('form-conductor').value.trim();
+
+      if (editId) {
+        const idx = appState.buses.findIndex(b => b.id === editId);
+        if (idx !== -1) {
+          appState.buses[idx] = {
+            ...appState.buses[idx],
+            busNumber,
+            operator,
+            routeNumber,
+            routeName,
+            category,
+            seats,
+            driverName,
+            conductorName
+          };
+          showToast(`Updated bus ${busNumber} (${operator}) on Route ${routeNumber}.`, 'success');
+        }
+      } else {
+        const newBus = {
+          id: 'bus-' + Date.now(),
+          busNumber,
+          operator,
+          routeNumber,
+          routeName,
+          category,
+          seats,
+          driverName,
+          conductorName,
+          crowd: 'Low',
+          departureTime: '08:00 AM',
+          isSeasonalExtra: false,
+          stops: `All major stops along Route ${routeNumber} (${routeName})`
+        };
+        appState.buses.push(newBus);
+        showToast(`Registered new ${operator} bus ${busNumber} on Route ${routeNumber}!`, 'success');
+      }
+
+      // Regenerate fair timetable for this route automatically
+      appState.generatedTimetables[routeNumber] = buildFairScheduleForRoute(routeNumber, {
+        seasonMode: appState.seasonMode,
+        extraCtbCount: 0,
+        extraPrivCount: 0,
+        strategy: appState.timetableConfig?.strategy || 'ratio-balanced',
+        baseHeadway: appState.timetableConfig?.baseHeadway || 15,
+        categoryMix: appState.timetableConfig?.categoryMix || 'ALL',
+        startTime: appState.timetableConfig?.startTime || '05:30',
+        endTime: appState.timetableConfig?.endTime || '21:30'
+      });
+
+      saveState();
+      resetBusForm();
+      refreshAllViews();
+    }
+
+    function editBus(busId) {
+      const bus = appState.buses.find(b => b.id === busId);
+      if (!bus) return;
+
+      document.getElementById('edit-bus-id').value = bus.id;
+      document.getElementById('form-bus-number').value = bus.busNumber;
+      document.getElementById('form-operator').value = bus.operator;
+      document.getElementById('form-route-number').value = bus.routeNumber;
+      document.getElementById('form-route-name').value = bus.routeName;
+      document.getElementById('form-category').value = bus.category;
+      document.getElementById('form-seats').value = bus.seats;
+      document.getElementById('form-driver').value = bus.driverName;
+      document.getElementById('form-conductor').value = bus.conductorName;
+
+      document.getElementById('bus-form-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-amber-600"></i><span>Modify Bus ${bus.busNumber}</span>`;
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('btn-save-bus').innerHTML = `<i data-lucide="save" class="w-4 h-4 text-amber-400"></i><span>Update Bus Record</span>`;
+      lucide.createIcons();
+      document.getElementById('admin-bus-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetBusForm() {
+      document.getElementById('admin-bus-form').reset();
+      document.getElementById('edit-bus-id').value = '';
+      document.getElementById('bus-form-title').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-teal-600"></i><span>Register New Bus</span>`;
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('btn-save-bus').innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i><span>Save & Register Bus</span>`;
+      lucide.createIcons();
+    }
+
+    function deleteBus(busId) {
+      if (!isAdminAuthenticated()) {
+        showToast('Unauthorized action blocked. Admin session required.', 'danger');
+        return;
+      }
+      const bus = appState.buses.find(b => b.id === busId);
+      if (!bus) return;
+      const routeNum = bus.routeNumber;
+      appState.buses = appState.buses.filter(b => b.id !== busId);
+      appState.generatedTimetables[routeNum] = buildFairScheduleForRoute(routeNum, {
+        seasonMode: appState.seasonMode,
+        extraCtbCount: 0,
+        extraPrivCount: 0,
+        strategy: appState.timetableConfig?.strategy || 'ratio-balanced',
+        baseHeadway: appState.timetableConfig?.baseHeadway || 15,
+        categoryMix: appState.timetableConfig?.categoryMix || 'ALL',
+        startTime: appState.timetableConfig?.startTime || '05:30',
+        endTime: appState.timetableConfig?.endTime || '21:30'
+      });
+      saveState();
+      refreshAllViews();
+      showToast(`Removed bus ${bus.busNumber} from Route ${routeNum}.`, 'danger');
+    }
+
+    function renderAdminFleetTable() {
+      const q = (document.getElementById('admin-fleet-search')?.value || '').trim().toLowerCase();
+      const tbody = document.getElementById('admin-fleet-tbody');
+      if (!tbody) return;
+
+      const filtered = appState.buses.filter(b => {
+        const text = `${b.busNumber} ${b.operator} ${b.routeNumber} ${b.routeName} ${b.driverName} ${b.conductorName}`.toLowerCase();
+        return !q || text.includes(q);
+      });
+
+      tbody.innerHTML = filtered.map(bus => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-3">
+            <div class="font-bold text-slate-900">${bus.busNumber}</div>
+            <div class="mt-0.5 flex items-center gap-1">
+              ${getOperatorBadgeHTML(bus.operator)}
+              ${bus.isSeasonalExtra ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">EXTRA</span>' : ''}
+            </div>
+          </td>
+          <td class="py-3 px-3">
+            <span class="font-bold text-slate-800">Rt ${bus.routeNumber}</span>
+            <div class="text-xs text-slate-500">${bus.routeName}</div>
+          </td>
+          <td class="py-3 px-3">
+            <div class="font-semibold text-slate-700">${bus.category}</div>
+            <div class="text-xs text-slate-500">${bus.seats} Seats</div>
+          </td>
+          <td class="py-3 px-3 text-xs">
+            <div><span class="text-slate-400">Drv:</span> <span class="font-semibold text-slate-800">${bus.driverName}</span></div>
+            <div><span class="text-slate-400">Cnd:</span> <span class="font-semibold text-slate-800">${bus.conductorName}</span></div>
+          </td>
+          <td class="py-3 px-3">
+            ${getCrowdBadgeHTML(bus.crowd)}
+          </td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            <button onclick="editBus('${bus.id}')" title="Modify Bus" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 mr-1 transition">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="deleteBus('${bus.id}')" title="Delete Bus" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // AI FAIR TIMETABLE, EXPANDED OPTIONS & PDF EXPORT ENGINE
+    // =========================================================================
+    function populateTimetableRouteSelect() {
+      const sel = document.getElementById('tt-route-select');
+      if (!sel) return;
+      const currentVal = sel.value;
+      const routes = getUniqueRoutes();
+      sel.innerHTML =
+        `<option value="ALL">All Active Routes (${routes.length} Corridors)</option>` +
+        routes.map(r => `<option value="${r.routeNumber}">Route ${r.routeNumber} — ${r.routeName}</option>`).join('');
+
+      if (currentVal && (currentVal === 'ALL' || routes.some(r => r.routeNumber === currentVal))) {
+        sel.value = currentVal;
+      } else if (routes.length > 0) {
+        sel.value = routes[0].routeNumber;
+      }
+
+      const seasonSel = document.getElementById('tt-season-select');
+      if (seasonSel) seasonSel.value = appState.seasonMode || 'Regular';
+      updateTimetableRouteStats();
+    }
+
+    function handleSeasonChange() {
+      const season = document.getElementById('tt-season-select').value;
+      const extraTotalSel = document.getElementById('tt-extra-total');
+      if (!extraTotalSel) return;
+
+      if (season !== 'Regular' && extraTotalSel.value === '0') {
+        extraTotalSel.value = '4'; // Suggest +2 CTB / +2 Private automatically
+      } else if (season === 'Regular') {
+        extraTotalSel.value = '0';
+      }
+    }
+
+    function getDisplayedTimetableSlots(routeSelection) {
+      if (routeSelection === 'ALL') {
+        let allSlots = [];
+        getUniqueRoutes().forEach(r => {
+          const slots = appState.generatedTimetables[r.routeNumber] || [];
+          allSlots = allSlots.concat(slots);
+        });
+        return allSlots.sort((a, b) => (a.sortMinutes || 0) - (b.sortMinutes || 0));
+      }
+      return appState.generatedTimetables[routeSelection] || [];
+    }
+
+    function updateTimetableRouteStats() {
+      const routeSel = document.getElementById('tt-route-select')?.value;
+      if (!routeSel) return;
+
+      const slots = getDisplayedTimetableSlots(routeSel);
+      const ctbCount = slots.filter(s => s.operator === 'CTB').length;
+      const privCount = slots.filter(s => s.operator === 'Private').length;
+      const total = ctbCount + privCount || 1;
+
+      const ctbPct = Math.round((ctbCount / total) * 100);
+      const privPct = 100 - ctbPct;
+
+      document.getElementById('tt-ctb-label').textContent = `CTB Slots: ${ctbCount} (${ctbPct}%)`;
+      document.getElementById('tt-priv-label').textContent = `Private Slots: ${privCount} (${privPct}%)`;
+      document.getElementById('tt-ctb-bar').style.width = `${ctbPct}%`;
+      document.getElementById('tt-priv-bar').style.width = `${privPct}%`;
+
+      renderTimetableTable(routeSel, slots);
+    }
+
+    function parseTimeToMinutes(timeStr) {
+      const [h, m] = (timeStr || '05:30').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function formatMinutesTo12Hour(totalMins) {
+      const normalized = ((totalMins % 1440) + 1440) % 1440;
+      const hrs24 = Math.floor(normalized / 60);
+      const mins = normalized % 60;
+      const ampm = hrs24 >= 12 ? 'PM' : 'AM';
+      const hrs12 = hrs24 % 12 === 0 ? 12 : hrs24 % 12;
+      return `${String(hrs12).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${ampm}`;
+    }
+
+    function estimateRouteDurationMins(routeNumber) {
+      const durations = { '138': 65, '01': 210, '02': 150, '120': 75 };
+      return durations[routeNumber] || 90;
+    }
+
+    /**
+     * Expanded AI Fair Interleaving & Scheduling Engine:
+     * Supports Strict 1:1 Alternating, Proportional Ratio-Balanced, and Peak-Hour Compression,
+     * Category Priority sorting, Operating Window boundaries, and 50/50 Festival Relief injection.
+     */
+    function buildFairScheduleForRoute(routeNumber, options = {}) {
+      const {
+        seasonMode = 'Regular',
+        extraCtbCount = 0,
+        extraPrivCount = 0,
+        strategy = 'ratio-balanced',
+        baseHeadway = 15,
+        categoryMix = 'ALL',
+        startTime = '05:30',
+        endTime = '21:30'
+      } = options;
+
+      const routeSample = appState.buses.find(b => b.routeNumber === routeNumber);
+      const routeName = routeSample ? routeSample.routeName : `Route ${routeNumber}`;
+
+      // Remove old seasonal extras for this route before regenerating
+      appState.buses = appState.buses.filter(b => !(b.routeNumber === routeNumber && b.isSeasonalExtra));
+
+      // Inject 50/50 festival relief buses
+      for (let i = 1; i <= extraCtbCount; i++) {
+        appState.buses.push({
+          id: `bus-ext-ctb-${routeNumber}-${Date.now()}-${i}`,
+          busNumber: `SLTB-EX-${routeNumber}${i}`,
+          operator: 'CTB',
+          routeNumber,
+          routeName,
+          category: 'Normal',
+          seats: 54,
+          driverName: `CTB Reserve Driver #${i}`,
+          conductorName: `CTB Reserve Cond. #${i}`,
+          crowd: 'Low',
+          departureTime: '06:00 AM',
+          isSeasonalExtra: true,
+          stops: `Festival Special Express & Major Stops along ${routeName}`
+        });
+      }
+
+      for (let i = 1; i <= extraPrivCount; i++) {
+        appState.buses.push({
+          id: `bus-ext-prv-${routeNumber}-${Date.now()}-${i}`,
+          busNumber: `NTC-SP-${routeNumber}${i}`,
+          operator: 'Private',
+          routeNumber,
+          routeName,
+          category: 'Semi-Luxury',
+          seats: 49,
+          driverName: `Special Permit Driver #${i}`,
+          conductorName: `Special Permit Cond. #${i}`,
+          crowd: 'Low',
+          departureTime: '06:10 AM',
+          isSeasonalExtra: true,
+          stops: `Festival Special Service along ${routeName}`
+        });
+      }
+
+      let ctbBuses = appState.buses.filter(b => b.routeNumber === routeNumber && b.operator === 'CTB');
+      let privBuses = appState.buses.filter(b => b.routeNumber === routeNumber && b.operator === 'Private');
+
+      // Apply Category Priority sorting
+      const categoryRank = (cat) => {
+        if (cat === 'Expressway') return 1;
+        if (cat === 'AC / Luxury') return 2;
+        if (cat === 'Semi-Luxury') return 3;
+        return 4;
+      };
+
+      if (categoryMix === 'EXPRESS_FIRST') {
+        ctbBuses = [...ctbBuses].sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
+        privBuses = [...privBuses].sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
+      } else if (categoryMix === 'INTERLEAVED') {
+        ctbBuses = [...ctbBuses].reverse();
+      }
+
+      const totalC = ctbBuses.length;
+      const totalP = privBuses.length;
+      if (totalC + totalP === 0) return [];
+
+      const startMins = parseTimeToMinutes(startTime);
+      const endMins = Math.max(startMins + 60, parseTimeToMinutes(endTime));
+      const durationMins = estimateRouteDurationMins(routeNumber);
+
+      const slots = [];
+      let currentMins = startMins;
+      let slotCounter = 1;
+      let cIdx = 0;
+      let pIdx = 0;
+      let cCredit = 0;
+      let pCredit = 0;
+      let turnCTB = true;
+
+      // Generate slots across the operating window (capped at 24 trips per route for clean readability)
+      while (currentMins <= endMins && slotCounter <= 24) {
+        let chosenBus = null;
+
+        if (strategy === 'strict-1-1') {
+          if (turnCTB && totalC > 0) {
+            chosenBus = ctbBuses[cIdx % totalC];
+            cIdx++;
+          } else if (totalP > 0) {
+            chosenBus = privBuses[pIdx % totalP];
+            pIdx++;
+          } else {
+            chosenBus = ctbBuses[cIdx % totalC];
+            cIdx++;
+          }
+          turnCTB = !turnCTB;
+        } else {
+          // Weighted Bresenham Ratio-Balanced Interleaving
+          cCredit += totalC;
+          pCredit += totalP;
+          if (totalC > 0 && (cCredit >= pCredit || totalP === 0)) {
+            chosenBus = ctbBuses[cIdx % totalC];
+            cIdx++;
+            cCredit -= (totalC + totalP);
+          } else {
+            chosenBus = privBuses[pIdx % totalP];
+            pIdx++;
+            pCredit -= (totalC + totalP);
+          }
+        }
+
+        const depFormatted = formatMinutesTo12Hour(currentMins);
+        const arrFormatted = formatMinutesTo12Hour(currentMins + durationMins);
+
+        // Update bus primary departure time on its first turn
+        if (slotCounter <= totalC + totalP) {
+          chosenBus.departureTime = depFormatted;
+        }
+
+        const isRushHour = (currentMins >= 390 && currentMins <= 570) || (currentMins >= 990 && currentMins <= 1170);
+        let dispatchTag = chosenBus.isSeasonalExtra ? `${seasonMode} Relief` : 'AI Fair Balanced';
+        if (strategy === 'peak-compression' && isRushHour && !chosenBus.isSeasonalExtra) {
+          dispatchTag = 'Peak Rush Slot';
+        }
+
+        slots.push({
+          slotNumber: slotCounter,
+          sortMinutes: currentMins,
+          departureTime: depFormatted,
+          arrivalTime: arrFormatted,
+          routeNumber,
+          routeName,
+          busId: chosenBus.id,
+          busNumber: chosenBus.busNumber,
+          operator: chosenBus.operator,
+          category: chosenBus.category,
+          seats: chosenBus.seats,
+          driverName: chosenBus.driverName,
+          conductorName: chosenBus.conductorName,
+          dispatchType: dispatchTag
+        });
+
+        // Calculate next headway step
+        let stepMins = Number(baseHeadway) || 15;
+        if (strategy === 'peak-compression' && isRushHour) {
+          stepMins = Math.max(6, Math.round(stepMins * 0.65));
+        }
+        if (seasonMode !== 'Regular') {
+          stepMins = Math.max(6, Math.round(stepMins * 0.8));
+        }
+
+        currentMins += stepMins;
+        slotCounter++;
+      }
+
+      return slots;
+    }
+
+    async function generateFairTimetable() {
+      if (!isAdminAuthenticated()) {
+        showToast('Unauthorized action blocked. Admin session required.', 'danger');
+        return;
+      }
+      const routeSel = document.getElementById('tt-route-select').value;
+      const strategy = document.getElementById('tt-strategy-select').value;
+      const baseHeadway = parseInt(document.getElementById('tt-headway-select').value, 10) || 15;
+      const categoryMix = document.getElementById('tt-category-mix').value;
+      const startTime = document.getElementById('tt-start-time').value || '05:30';
+      const endTime = document.getElementById('tt-end-time').value || '21:30';
+      const seasonMode = document.getElementById('tt-season-select').value;
+      const extraTotal = parseInt(document.getElementById('tt-extra-total').value, 10) || 0;
+
+      const extraCtb = Math.ceil(extraTotal / 2);
+      const extraPriv = Math.floor(extraTotal / 2);
+
+      const btn = document.getElementById('btn-generate-tt');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>AI Optimizing...</span>`;
+      lucide.createIcons();
+
+      appState.seasonMode = seasonMode;
+      appState.extraSeasonalCTB = extraCtb;
+      appState.extraSeasonalPriv = extraPriv;
+      appState.timetableConfig = { strategy, baseHeadway, categoryMix, startTime, endTime, extraTotal };
+
+      const targetRoutes = routeSel === 'ALL'
+        ? getUniqueRoutes().map(r => r.routeNumber)
+        : [routeSel];
+
+      targetRoutes.forEach(rNum => {
+        appState.generatedTimetables[rNum] = buildFairScheduleForRoute(rNum, {
+          seasonMode,
+          extraCtbCount: extraCtb,
+          extraPrivCount: extraPriv,
+          strategy,
+          baseHeadway,
+          categoryMix,
+          startTime,
+          endTime
+        });
+      });
+
+      const displayedSlots = getDisplayedTimetableSlots(routeSel);
+      const ctbTotal = displayedSlots.filter(s => s.operator === 'CTB').length;
+      const privTotal = displayedSlots.filter(s => s.operator === 'Private').length;
+      const totalSeats = displayedSlots.reduce((acc, s) => acc + s.seats, 0);
+
+      const strategyLabels = {
+        'strict-1-1': 'Strict 1:1 CTB ↔ Private Alternating',
+        'ratio-balanced': 'Proportional Ratio-Balanced Interleaving',
+        'peak-compression': 'Peak-Hour Rush Compression'
+      };
+
+      document.getElementById('tt-headway-info').textContent =
+        `Window: ${startTime}–${endTime} • Base Headway: ${baseHeadway}m • Total Capacity: ${totalSeats.toLocaleString()} seats`;
+
+      let rationale = `AI Scheduler generated ${displayedSlots.length} departure slots (${ctbTotal} CTB, ${privTotal} Private) using "${strategyLabels[strategy]}". `;
+      if (seasonMode !== 'Regular') {
+        rationale += `During "${seasonMode}", ${extraTotal} seasonal relief buses (+${extraCtb} CTB / +${extraPriv} Private) were injected equally to eliminate holiday crowding.`;
+      } else {
+        rationale += `Operators receive zero-bias slot visibility across the entire ${startTime} to ${endTime} operating window.`;
+      }
+      document.getElementById('tt-ai-explanation').textContent = rationale;
+
+      saveState();
+      refreshAllViews();
+
+      btn.disabled = false;
+      btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>Generate AI Timetable</span>`;
+      lucide.createIcons();
+
+      showToast(`AI Fair Timetable generated (${displayedSlots.length} departures) — Ready for PDF export!`, 'success');
+    }
+
+    function renderTimetableTable(routeSel, slots) {
+      const tbody = document.getElementById('tt-table-body');
+      const heading = document.getElementById('tt-output-heading');
+      if (!tbody) return;
+
+      const label = routeSel === 'ALL' ? 'All Active Island Corridors' : `Route ${routeSel}`;
+      heading.textContent = `Unified AI Timetable — ${label} (${appState.seasonMode})`;
+
+      if (!slots || slots.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400 text-xs">No buses scheduled on this route yet. Click "Generate AI Timetable".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = slots.map((slot, idx) => {
+        const isExtra = slot.dispatchType.includes('Relief') || slot.dispatchType.includes('Extra');
+        return `
+          <tr class="${isExtra ? 'bg-amber-50/70' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-4 font-bold text-slate-500">#${idx + 1}</td>
+            <td class="py-2.5 px-4 font-extrabold text-slate-900 whitespace-nowrap">${slot.departureTime}</td>
+            <td class="py-2.5 px-4 text-xs font-semibold text-slate-500 whitespace-nowrap">${slot.arrivalTime || '-'}</td>
+            <td class="py-2.5 px-4 text-xs font-bold text-slate-700">Rt ${slot.routeNumber}</td>
+            <td class="py-2.5 px-4">${getOperatorBadgeHTML(slot.operator)}</td>
+            <td class="py-2.5 px-4 font-bold text-slate-800 whitespace-nowrap">${slot.busNumber}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-600">${slot.category} (${slot.seats})</td>
+            <td class="py-2.5 px-4 text-xs text-slate-600">${slot.driverName} / ${slot.conductorName}</td>
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              ${isExtra
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">${slot.dispatchType}</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200">${slot.dispatchType}</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Client-Side Official PDF Timetable Generator using jsPDF + AutoTable
+     */
+    function downloadTimetablePDF() {
+      const routeSel = document.getElementById('tt-route-select')?.value || 'ALL';
+      const slots = getDisplayedTimetableSlots(routeSel);
+
+      if (!slots || slots.length === 0) {
+        showToast('Please generate a timetable first before downloading PDF.', 'warning');
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        window.print();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+      const ctbCount = slots.filter(s => s.operator === 'CTB').length;
+      const privCount = slots.filter(s => s.operator === 'Private').length;
+      const total = ctbCount + privCount || 1;
+      const ctbPct = Math.round((ctbCount / total) * 100);
+      const privPct = 100 - ctbPct;
+
+      const routeTitle = routeSel === 'ALL'
+        ? 'All Active Island Routes'
+        : `Route ${routeSel} — ${(appState.buses.find(b => b.routeNumber === routeSel)?.routeName || '')}`;
+
+      // Header Banner
+      doc.setFillColor(11, 37, 54);
+      doc.rect(0, 0, 297, 28, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('TransitLanka — Official Unified CTB & Private Bus Timetable', 14, 13);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(153, 246, 228);
+      doc.text(`Corridor: ${routeTitle}   |   Season Mode: ${appState.seasonMode}   |   Generated: ${new Date().toLocaleDateString()}`, 14, 21);
+
+      // Fairness & Summary Metadata Strip
+      doc.setFillColor(241, 245, 249);
+      doc.rect(14, 32, 269, 12, 'F');
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text(
+        `AI Fairness Balance: CTB ${ctbCount} slots (${ctbPct}%)  vs.  Private ${privCount} slots (${privPct}%)   |   Total Departures: ${slots.length}   |   Zero-Bias Interleaved Schedule`,
+        18,
+        39.5
+      );
+
+      // Table Rows
+      const tableBody = slots.map((s, idx) => [
+        `#${idx + 1}`,
+        s.departureTime,
+        s.arrivalTime || '-',
+        `Rt ${s.routeNumber}`,
+        s.operator.toUpperCase(),
+        s.busNumber,
+        `${s.category} (${s.seats} seats)`,
+        `${s.driverName} / ${s.conductorName}`,
+        s.dispatchType
+      ]);
+
+      doc.autoTable({
+        startY: 48,
+        head: [['Slot', 'Departure', 'Est. Arrival', 'Route', 'Operator', 'Bus Number', 'Category & Seats', 'Crew (Driver / Conductor)', 'Dispatch Mode']],
+        body: tableBody,
+        theme: 'grid',
+        styles: { fontSize: 8.5, cellPadding: 2.8, font: 'helvetica' },
+        headStyles: { fillColor: [13, 148, 136], textColor: [255, 255, 255], fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        didParseCell: function (data) {
+          if (data.section === 'body' && data.column.index === 4) {
+            if (data.cell.raw === 'CTB') {
+              data.cell.styles.textColor = [185, 28, 28];
+              data.cell.styles.fontStyle = 'bold';
+            } else {
+              data.cell.styles.textColor = [29, 78, 216];
+              data.cell.styles.fontStyle = 'bold';
+            }
+          }
+        }
+      });
+
+      const fileName = `TransitLanka_Timetable_${routeSel === 'ALL' ? 'AllRoutes' : 'Route_' + routeSel}_${appState.seasonMode.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+      doc.save(fileName);
+      showToast(`Downloaded official PDF timetable: ${fileName}`, 'success');
+    }
+
+    // =========================================================================
+    // 3. CONDUCTOR & 4. DRIVER PORTALS
+    // =========================================================================
+    function populateConductorBusSelect() {
+      const sel = document.getElementById('conductor-bus-select');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = appState.buses.map(b =>
+        `<option value="${b.id}">${b.busNumber} — Route ${b.routeNumber} (${b.routeName}) [${b.operator}]</option>`
+      ).join('');
+      if (prev && appState.buses.some(b => b.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function renderConductorBusPanel() {
+      const busId = document.getElementById('conductor-bus-select')?.value;
+      const bus = appState.buses.find(b => b.id === busId) || appState.buses[0];
+      if (!bus) return;
+
+      const card = document.getElementById('conductor-selected-bus-card');
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              ${getOperatorBadgeHTML(bus.operator)}
+              <span class="text-xs font-bold text-teal-300">Route ${bus.routeNumber} • ${bus.category}</span>
+            </div>
+            <h2 class="text-xl font-extrabold mt-1">${bus.busNumber} — ${bus.routeName}</h2>
+            <p class="text-xs text-slate-300 mt-1">Conductor: <strong>${bus.conductorName}</strong> • Driver: <strong>${bus.driverName}</strong> • Departure: <strong>${bus.departureTime}</strong></p>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 block mb-1">Current Live Broadcast</span>
+            ${getCrowdBadgeHTML(bus.crowd)}
+          </div>
+        </div>
+      `;
+
+      // Highlight active crowd button strictly in Green (Low), Orange (Medium), Red (High)
+      ['Low', 'Medium', 'High'].forEach(level => {
+        const btn = document.getElementById(`btn-crowd-${level}`);
+        if (!btn) return;
+        btn.className = 'crowd-action-btn group p-5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center text-center gap-2 shadow-sm cursor-pointer ';
+
+        if (level === 'Low') {
+          if (bus.crowd === 'Low') {
+            btn.className += 'bg-green-600 border-green-700 text-white ring-4 ring-green-200 scale-[1.02]';
+          } else {
+            btn.className += 'bg-green-50/60 border-green-200 text-green-900 hover:bg-green-100';
+          }
+        } else if (level === 'Medium') {
+          if (bus.crowd === 'Medium') {
+            btn.className += 'bg-orange-500 border-orange-600 text-white ring-4 ring-orange-200 scale-[1.02]';
+          } else {
+            btn.className += 'bg-orange-50/60 border-orange-200 text-orange-900 hover:bg-orange-100';
+          }
+        } else if (level === 'High') {
+          if (bus.crowd === 'High') {
+            btn.className += 'bg-red-600 border-red-700 text-white ring-4 ring-red-200 scale-[1.02]';
+          } else {
+            btn.className += 'bg-red-50/60 border-red-200 text-red-900 hover:bg-red-100';
+          }
+        }
+      });
+    }
+
+    function updateBusCrowd(crowdLevel) {
+      const busId = document.getElementById('conductor-bus-select')?.value;
+      const bus = appState.buses.find(b => b.id === busId);
+      if (!bus) return;
+
+      bus.crowd = crowdLevel;
+      saveState();
+      renderConductorBusPanel();
+      renderPassengerResults();
+      renderAdminFleetTable();
+      renderDriverDashboard();
+
+      const toastType = crowdLevel === 'Low' ? 'success' : crowdLevel === 'Medium' ? 'warning' : 'danger';
+      showToast(`Live crowd for ${bus.busNumber} updated to ${crowdLevel.toUpperCase()}!`, toastType);
+    }
+
+    function handleStaffRegistration(e, role) {
+      e.preventDefault();
+      const prefix = role === 'Conductor' ? 'reg-conductor' : 'reg-driver';
+      const name = document.getElementById(`${prefix}-name`).value.trim();
+      const licenseId = document.getElementById(`${prefix}-license`).value.trim().toUpperCase();
+      const phone = document.getElementById(`${prefix}-phone`).value.trim();
+      const preferredRoute = document.getElementById(`${prefix}-route`).value.trim() || 'Any Route';
+
+      appState.staff.unshift({
+        id: 'st-' + Date.now(),
+        name,
+        role,
+        licenseId,
+        phone,
+        preferredRoute
+      });
+
+      saveState();
+      e.target.reset();
+      refreshAllViews();
+      showToast(`${role} ${name} (${licenseId}) registered successfully!`, 'success');
+    }
+
+    function renderStaffLists() {
+      const condContainer = document.getElementById('registered-conductors-cards');
+      const drvContainer = document.getElementById('registered-drivers-cards');
+
+      if (condContainer) {
+        const conductors = appState.staff.filter(s => s.role === 'Conductor');
+        condContainer.innerHTML = conductors.map(c => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${c.name}</p>
+              <p class="text-[11px] text-slate-500">ID: ${c.licenseId} • ${c.preferredRoute}</p>
+            </div>
+            <span class="text-[11px] font-semibold text-teal-700">${c.phone}</span>
+          </div>
+        `).join('');
+      }
+
+      if (drvContainer) {
+        const drivers = appState.staff.filter(s => s.role === 'Driver');
+        drvContainer.innerHTML = drivers.map(d => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${d.name}</p>
+              <p class="text-[11px] text-slate-500">Lic: ${d.licenseId} • ${d.preferredRoute}</p>
+            </div>
+            <span class="text-[11px] font-semibold text-blue-700">${d.phone}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function populateDriverSelect() {
+      const sel = document.getElementById('driver-profile-select');
+      if (!sel) return;
+      const prev = sel.value;
+
+      // Combine registered drivers + any driver names assigned on buses
+      const namesSet = new Set();
+      appState.staff.filter(s => s.role === 'Driver').forEach(d => namesSet.add(d.name));
+      appState.buses.forEach(b => namesSet.add(b.driverName));
+
+      const names = Array.from(namesSet);
+      sel.innerHTML = names.map(name => `<option value="${name}">${name}</option>`).join('');
+      if (prev && names.includes(prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function renderDriverDashboard() {
+      const driverName = document.getElementById('driver-profile-select')?.value;
+      const container = document.getElementById('driver-assignment-container');
+      if (!container || !driverName) return;
+
+      const staffInfo = appState.staff.find(s => s.name === driverName && s.role === 'Driver');
+      const assignedBuses = appState.buses.filter(b => b.driverName.toLowerCase() === driverName.toLowerCase());
+
+      let html = `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase text-slate-400">Driver Credentials</p>
+            <h3 class="text-base font-extrabold text-slate-900">${driverName}</h3>
+            <p class="text-xs text-slate-600">License: <strong>${staffInfo ? staffInfo.licenseId : 'NTC-VERIFIED'}</strong> • Contact: <strong>${staffInfo ? staffInfo.phone : 'On Duty'}</strong></p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
+            ${assignedBuses.length} Assigned Vehicle(s)
+          </span>
+        </div>
+      `;
+
+      if (assignedBuses.length === 0) {
+        html += `
+          <div class="p-8 text-center border border-dashed border-slate-300 rounded-2xl text-slate-500 text-xs">
+            No bus is currently assigned to <strong>${driverName}</strong>. An Admin can assign this driver in the Admin Fleet Registration tab.
+          </div>
+        `;
+      } else {
+        html += assignedBuses.map(bus => `
+          <div class="border border-slate-200 rounded-2xl p-5 bg-white shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                ${getOperatorBadgeHTML(bus.operator)}
+                <span class="text-base font-extrabold text-slate-900">${bus.busNumber}</span>
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700">Route ${bus.routeNumber}</span>
+              </div>
+              ${getCrowdBadgeHTML(bus.crowd)}
+            </div>
+            <p class="text-sm font-bold text-slate-800">${bus.routeName} (${bus.category} • ${bus.seats} Seats)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
+              <div class="bg-teal-50/70 p-3 rounded-xl border border-teal-100">
+                <span class="text-slate-500 block">AI Scheduled Departure</span>
+                <span class="text-base font-extrabold text-teal-900">${bus.departureTime}</span>
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span class="text-slate-500 block">Co-Assigned Conductor</span>
+                <span class="text-sm font-bold text-slate-800">${bus.conductorName}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. AI TRAVEL ASSISTANT (GEMINI API + SMART LOCAL SRI LANKAN ROUTE ENGINE)
+    // =========================================================================
+    function sendSuggestedPrompt(text) {
+      const input = document.getElementById('ai-chat-input');
+      input.value = text;
+      handleChatSubmit(new Event('submit'));
+    }
+
+    function clearChat() {
+      const box = document.getElementById('ai-chat-messages');
+      box.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3 shadow-sm text-slate-700 text-xs">
+            Chat cleared! How can I assist with your Sri Lankan bus journey today?
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      const userText = input.value.trim();
+      if (!userText) return;
+
+      appendChatBubble(userText, 'user');
+      input.value = '';
+
+      const typingId = 'typing-' + Date.now();
+      appendTypingIndicator(typingId);
+
+      try {
+        const reply = await queryTransitAI(userText);
+        removeTypingIndicator(typingId);
+        appendChatBubble(reply, 'ai');
+      } catch (err) {
+        removeTypingIndicator(typingId);
+        const fallback = generateLocalSmartReply(userText);
+        appendChatBubble(fallback, 'ai');
+      }
+    }
+
+    function appendChatBubble(text, sender) {
+      const box = document.getElementById('ai-chat-messages');
+      const wrapper = document.createElement('div');
+      if (sender === 'user') {
+        wrapper.className = 'flex justify-end';
+        wrapper.innerHTML = `
+          <div class="bg-slate-900 text-white rounded-2xl rounded-tr-none px-3.5 py-2.5 max-w-[85%] text-xs leading-relaxed shadow-xs">
+            ${escapeHTML(text)}
+          </div>
+        `;
+      } else {
+        wrapper.className = 'flex items-start gap-2.5';
+        wrapper.innerHTML = `
+          <div class="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3 max-w-[88%] text-xs text-slate-700 leading-relaxed shadow-xs">
+            ${formatMarkdownSimple(text)}
+          </div>
+        `;
+      }
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function appendTypingIndicator(id) {
+      const box = document.getElementById('ai-chat-messages');
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'flex items-center gap-2 text-xs text-slate-400';
+      div.innerHTML = `
+        <div class="w-7 h-7 rounded-lg bg-teal-600/20 text-teal-700 flex items-center justify-center">
+          <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+        </div>
+        <span>Analyzing live CTB & Private schedules...</span>
+      `;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      lucide.createIcons();
+    }
+
+    function removeTypingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    async function queryTransitAI(userPrompt) {
+      // Build concise live fleet context for Gemini
+      const fleetSummary = appState.buses.map(b =>
+        `Rt ${b.routeNumber} (${b.routeName}): ${b.busNumber} [${b.operator}, ${b.category}, ${b.seats} seats], Dep: ${b.departureTime}, Crowd: ${b.crowd}`
+      ).join('\n');
+
+      const systemPrompt = `You are TransitLanka AI, a helpful Sri Lankan smart public transport assistant.
+Current Season Mode: ${appState.seasonMode}.
+Live Unified Bus Fleet & Crowd Data:
+${fleetSummary}
+
+Answer concisely in 2-4 short sentences or bullet points. Recommend specific bus numbers, operators (CTB vs Private), departure times, and highlight Low crowd buses when possible. If a direct route doesn't exist (e.g., Homagama to Galle), suggest transferring at Pettah/Colombo or Kottawa/Makumbura.`;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      // Exponential backoff fetch
+      let delay = 1000;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error('API unavailable');
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) return text;
+        } catch (err) {
+          if (attempt === 1) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+      throw new Error('Fallback to local intelligence');
+    }
+
+    function generateLocalSmartReply(query) {
+      const q = query.toLowerCase();
+
+      // Multi-leg connection helper: Homagama to Galle
+      if (q.includes('homagama') && q.includes('galle')) {
+        return `There is no single direct bus from Homagama to Galle, so here is the fastest **2-leg connection**:\n• **Leg 1:** Take **Route 138** (Homagama → Kottawa / Pettah) to Kottawa/Makumbura MMC.\n• **Leg 2:** Board **Route 02 Expressway** (e.g., **SP NA-2190** CTB at 07:15 AM) straight to Galle via Southern Expressway.`;
+      }
+
+      // Season status query
+      if (q.includes('season') || q.includes('festival') || q.includes('new year') || q.includes('christmas')) {
+        const extras = appState.buses.filter(b => b.isSeasonalExtra).length;
+        return `TransitLanka is currently running in **${appState.seasonMode}** mode with **${extras} extra seasonal buses** deployed. CTB and Private departures are interleaved equally by our AI scheduler to prevent peak overcrowding.`;
+      }
+
+      // Filter matching buses by route or city keyword
+      const matched = appState.buses.filter(b => {
+        const str = `${b.routeNumber} ${b.routeName} ${b.operator} ${b.category} ${b.stops || ''}`.toLowerCase();
+        return (q.includes('138') && b.routeNumber === '138') ||
+               (q.includes('homagama') && str.includes('homagama')) ||
+               (q.includes('kandy') && str.includes('kandy')) ||
+               (q.includes('galle') && str.includes('galle')) ||
+               (q.includes('horana') && str.includes('horana')) ||
+               (q.includes('120') && b.routeNumber === '120');
+      });
+
+      const targetList = matched.length > 0 ? matched : appState.buses;
+      const lowCrowd = targetList.filter(b => b.crowd === 'Low');
+
+      if (q.includes('low') || q.includes('crowd') || q.includes('seat')) {
+        if (lowCrowd.length > 0) {
+          const picks = lowCrowd.slice(0, 3).map(b => `• **${b.busNumber}** (${b.operator} • Rt ${b.routeNumber} ${b.routeName}) at **${b.departureTime}** — Low Crowd`).join('\n');
+          return `Here are the best **Low Crowd** buses available right now:\n${picks}`;
+        }
+        return `Currently most buses on that corridor are at Medium or High occupancy. Consider taking the next alternating CTB/Private departure for better seating.`;
+      }
+
+      if (matched.length > 0) {
+        const summary = matched.slice(0, 3).map(b =>
+          `• **${b.departureTime}** — **${b.busNumber}** (${b.operator}, ${b.category}) • Crowd: **${b.crowd}**`
+        ).join('\n');
+        return `Here are upcoming unified departures for your query:\n${summary}\nTip: Both CTB and Private services follow our fair alternating timetable.`;
+      }
+
+      return `We currently have **${appState.buses.length} active buses** across Routes **138 (Pettah-Homagama)**, **01 (Colombo-Kandy)**, **02 (Colombo-Galle)**, and **120 (Pettah-Horana)**. Try asking about a specific destination or "low crowd buses"!`;
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function formatMarkdownSimple(text) {
+      return escapeHTML(text)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    // =========================================================================
+    // INITIALIZE APPLICATION ON LOAD
+    // =========================================================================
+    // INITIALIZE APPLICATION ON LOAD (SHOW ROLE SELECTION SCREEN FIRST)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Clear any unverified admin state on fresh load
+      if (!isAdminAuthenticated() && appState.activeRole === 'admin') {
+        appState.activeRole = 'passenger';
+        saveState();
+      }
+      refreshAllViews();
+      showRoleLanding();
+    });
+  </script>
+</body>
+</html>
